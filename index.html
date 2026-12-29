@@ -1968,26 +1968,10 @@ const ruheAbstand=m=>lerp(CFG.ruheAb[0],CFG.ruheAb[1],ss(cl(m/CFG.ruheAb[2],0,1)
 let gelernt=load('kk-perf',0),erst=9;
 const frei=c=>!c.out&&c.ch>=1,nextOf=(i,skip=0)=>{for(let k=1;k<C.length;k++){const j=(i+k)%C.length;if(!C[j].out&&skip--<=0)return j}return -1};
 
-/* ---------- Strecke: Grundteile. Muster, Regisseur und die vier großen Gefahren stehen in gefahr.js ---------- */
-let lastB=0,V=[],lastX=0,lastU=0,lastH=0,lastC=0,trail=[],G=[],signs=[],sec=null;
-const put=(k,x,w,o={})=>{const q={k,x,w,gone:false,...o};O.push(q);return q};
-const HARD=m=>cl((m-CFG.leicht)/CFG.schwer,0,1);
-const mine=(x,y=rnd(300,345),A=9)=>put('mine',x,56,{y,p:rnd(0,6),A});
-/* Abrissbirne: Pendel, tief = drüber, seitlich = drunter durch */
-const PY=520,PL=425,PR=36,birn=(o,t=0)=>{const a=.85*Math.sin((o.p||0)+t*(o.om||1.8));return[o.x+40+Math.sin(a)*PL,PY-Math.cos(a)*PL]};let lastK='';
-const pitAt=x=>O.some(o=>o.k==='pit'&&!o.gone&&x>o.x+10&&x<o.x+o.w-10);
-
 /* ---------- Aufladen: abgelegte Gadgets kommen nach kurzer Zeit wieder. Muttern und Zerlegtes beschleunigen das ein wenig ----------
    c.ch 0..1 = Fortschritt, c.used = lädt gerade, c.lad = Sekunden für eine volle Ladung */
 function charge(a){for(let i=0;i<C.length;i++){const c=C[i];if(c.out||c.ch>=1)continue;c.ch=Math.min(1,c.ch+a);if(c.ch>=1){c.used=false;c.neu=time;if(st==='play'&&i!==S.cur)tone(620,.12,.05,1100,'triangle')}}}
 const laden=dt=>{for(let i=0;i<C.length;i++){const c=C[i];if(c.out||c.ch>=1)continue;c.ch=Math.min(1,c.ch+dt/(c.lad||CFG.laden[0]));if(c.ch>=1){c.used=false;c.neu=time;if(st==='play'&&i!==S.cur)tone(620,.12,.05,1100,'triangle')}}};
-let lastTone=0;
-/* Etwas geht kaputt: lädt, und eine Mutter fliegt zu ihm. In Serie steigt der Ton */
-const mitte=o=>o.k==='mine'?my_(o):o.k==='birne'?birn(o)[1]:o.k==='stein'?o.c:GE_ART[o.k]?GE_ART[o.k].mitte(o):o.h*.5;
-function breakIt(o,durch){if(o.gone||o.k==='plat'||o.k==='feder'||o.k==='lava')return;if(durch)o.durch=durch;o.gone=true;o.t=time;if(o.k==='pit')return;S.smash++;S.boost=Math.min(CFG.boostMax,S.boost+3);const y=mitte(o),x=o.x+o.w/2,gr=GE_ART[o.k];
-  if(gr)ge_bruch(o,x,y);else{fxTreffer(o,x,y);if(typeof fxBruch==='function')fxBruch(o);if(G.length<140)G.push({x,y,zu:.14})}charge(.03);
-  if(time-lastTone>.045){S.ser=time-lastTone<.6?Math.min(14,S.ser+1):0;lastTone=time;}}
-
 /* ---------- Helfer: was liegt vor ihm, was fliegt in die Luft ---------- */
 const near_=(o,a,b)=>!o.gone&&!o.due&&o.k!=='plat'&&o.k!=='pit'&&o.k!=='feder'&&o.x+o.w>S.x+a&&o.x<S.x+b,LOW=['fass','last','block','spike','rock','root','stein','gate','turm'];
 /* Nach jedem Übergang und Crash: die Strecke vor ihm fliegt in die Luft, damit er in Ruhe ankommt */
@@ -2160,6 +2144,28 @@ function step(dt){time+=dt;S.anim+=dt;if(S.star&&(S.star.t+=dt)>=S.star.T)S.star
 const my_=o=>o.y+Math.sin(time*2.4+o.p)*(o.A||9);
 const press=()=>{S.held=true;S.ht=0;S.buf=CFG.puffer},letGo=()=>{S.held=false};
 
+/* Zeitverlauf beim perfekten Wechsel: 70 ms Einrasten, dann volles Tempo. 1 = normal */
+const zeit=()=>S.star&&S.star.perf&&!calm&&S.star.t<.03?.4:1;
+
+/* STRECKE: Grundteile, Setzen, Zerlegen. Gehört Person 2 */
+/* ---------- Strecke: Grundteile. Muster, Regisseur und die vier großen Gefahren stehen in gefahr.js ---------- */
+let lastB=0,V=[],lastX=0,lastU=0,lastH=0,lastC=0,trail=[],G=[],signs=[],sec=null;
+const put=(k,x,w,o={})=>{const q={k,x,w,gone:false,...o};O.push(q);return q};
+const HARD=m=>cl((m-CFG.leicht)/CFG.schwer,0,1);
+const mine=(x,y=rnd(300,345),A=9)=>put('mine',x,56,{y,p:rnd(0,6),A});
+/* Abrissbirne: Pendel, tief = drüber, seitlich = drunter durch */
+const PY=520,PL=425,PR=36,birn=(o,t=0)=>{const a=.85*Math.sin((o.p||0)+t*(o.om||1.8));return[o.x+40+Math.sin(a)*PL,PY-Math.cos(a)*PL]};let lastK='';
+const pitAt=x=>O.some(o=>o.k==='pit'&&!o.gone&&x>o.x+10&&x<o.x+o.w-10);
+
+let lastTone=0;
+/* Etwas geht kaputt: lädt, und eine Mutter fliegt zu ihm. In Serie steigt der Ton */
+const mitte=o=>o.k==='mine'?my_(o):o.k==='birne'?birn(o)[1]:o.k==='stein'?o.c:GE_ART[o.k]?GE_ART[o.k].mitte(o):o.h*.5;
+function breakIt(o,durch){if(o.gone||o.k==='plat'||o.k==='feder'||o.k==='lava')return;if(durch)o.durch=durch;o.gone=true;o.t=time;if(o.k==='pit')return;S.smash++;S.boost=Math.min(CFG.boostMax,S.boost+3);const y=mitte(o),x=o.x+o.w/2,gr=GE_ART[o.k];
+  if(gr)ge_bruch(o,x,y);else{fxTreffer(o,x,y);if(typeof fxBruch==='function')fxBruch(o);if(G.length<140)G.push({x,y,zu:.14})}charge(.03);
+  if(time-lastTone>.045){S.ser=time-lastTone<.6?Math.min(14,S.ser+1):0;lastTone=time;}}
+
+
+/* BOT: spielt im Menü und zum Messen. Gehört Person 1 */
 /* ---------- Bot fürs Menü und zum Testen ----------
    plan: 'nie' wechselt nie freiwillig, 'hammer' tippt wahllos auf alle Karten, 'schwach' | 'mittel' | 'stark' spielen mit Absicht (alt: 'klug' = mittel, 'perfekt' = stark).
    skill = Ungenauigkeit (0 = genau). Wo Platz ist, tastet er mit abstandZu() ab, also mit den echten Trefferflächen */
@@ -2184,8 +2190,8 @@ function runBot(){if(st!=='play'&&st!=='menu')return;const B=bot,t=C[S.cur].t;if
       if(riss&&(!p||riss.x<p.x+260))y=((riss.y0??riss.yu)+(riss.y1??riss.yo))/2-26;else if(p)y=bo_platz(vor.filter(q=>q.x<p.x+p.w+40&&!(tief&&schiessbar(q)&&(q.riss||q.k==='wand'))),u,h,!tief&&B.will&&!S.fen);B.z=(y??(u+h)/2)+B.e*(tief?420:520)}
     if(tief){const w=S.y+S.vy*.1<B.z;if(w){if(!S.held)press()}else if(S.held)letGo()}
     else{if(S.held)letGo();if(S.y+S.vy*.03<B.z-38&&S.vy<20&&time>(B.r||0)){press();B.r=time+.1}}}}
-/* Zeitverlauf beim perfekten Wechsel: 70 ms Einrasten, dann volles Tempo. 1 = normal */
-const zeit=()=>S.star&&S.star.perf&&!calm&&S.star.t<.03?.4:1;
+
+/* BEZIRKE */
 
 /* BILD: Bilder laden, Zeichenhelfer, Kamera. Gemeinsam genutzt, nur vom Zusammenbau geändert */
 /* ---------- Bilder: laden und verkleinerte Fassungen vorbereiten, damit nichts flimmert ---------- */
@@ -3011,6 +3017,8 @@ function ton_turbine(k){if(!ac||ac.state!=='running'||!TO.jet&&k<=0||!to_start()
 /* Zum Pruefen: rechnet einen Klang ohne Lautsprecher aus. Liefert Spitze, Lautheit gesamt und Lautheit ueber 300 Hz (das, was ein iPhone zeigt) */
 async function ton_probe(name,s=1,n=1){const a0=ac,T0={...TO},O_=new OfflineAudioContext(1,44100*1.8,44100);Object.defineProperty(O_,'state',{value:'running'});ac=O_;TO.an=null;TO.letzt={};to_start();for(let i=0;i<n;i++){TO.letzt={};(TO_K[name])(s)}const v=TO.st.length,b=(await O_.startRendering()).getChannelData(0);ac=a0;Object.assign(TO,T0);let p=0,q=0,h=0,l=0,m=0;const k=Math.exp(-2*Math.PI*300/44100);for(const x of b){p=Math.max(p,Math.abs(x));l=k*l+(1-k)*x;m=k*m+(1-k)*(x-l);const y=x-l-m;q+=x*x;h+=y*y}return{name,s,stimmen:v,spitze:+p.toFixed(2),laut:+(10*Math.log10(q/11025+1e-9)).toFixed(1),mitten:+(10*Math.log10(h/11025+1e-9)).toFixed(1)}}
 
+/* MUSIK */
+
 /* HELD: Figur, Haltungen, Skins, Star-Moves
    Aufbau: Jeder Skin besteht aus wenigen Bildern (Kopf, Koerper, 2 Faeuste, Stiefel, dazu wahlweise Schulterstueck und Ruecken, siehe assets/held.py).
    Arme und Beine zeichnet der Code als weiche, dicke Schlaeuche mit Outline. Eine Haltung ist eine Liste von Orten (Fuesse, Haende, Becken) und Winkeln.
@@ -3584,6 +3592,7 @@ function d3_schritt(dt,t){const H=d3b,[z,key,om,da]=d3_ziel(t),e=k=>1-Math.exp(-
   // Kapuzenzipfel, Schwert und Tuch haengen der Bewegung nach
   const vr=cl(H.v.r||0,-1400,1400),vg=cl(H.v.gi||0,-1600,1600);H.zi+=(cl(vr*.02-hd.vy*.012-(H.v.py||0)*.11,-26,26)-H.zi)*e(15);H.zy+=(cl(vg*.02,-26,26)-H.zy)*e(14);H.sw+=(cl(vr*.012,-14,14)-H.sw)*e(12);
   const wx=st==='menu'?60:Math.max(260,S.vx),wi=st==='menu'?-24+3*Math.sin(time*1.4):-(90+Math.atan2(-hd.vy*.7,wx)/RAD)+16,T=H.tuch,z0=wi-H.p.r,d=(((z0-T[0])%360)+540)%360-180;T[0]+=d*e(13);const wl=st==='menu'?.35:1,w0=time*(st==='menu'?3:17);T[1]=(Math.sin(w0)*13-4)*wl+cl(d*.5,-34,34);T[2]=Math.sin(w0-1.3)*20*wl+cl(d*.5,-34,34);T[3]=50+12*Math.sin(w0*.6)*wl}
+
 /* ---------- Hindernisse, Muttern, Brocken: Masse in Welt-Einheiten, Ursprung unten Mitte (rund: Mittelpunkt) ---------- */
 const D3_ROT='#f03a26',D3_ORA='#ff7a2a';
 const d3_kegel=(r,h,n=6)=>d3_dreh([[r,0],[r*.94,h*.08],[.25,h]],n),d3_stern=(n,s)=>Array.from({length:n},(_,i)=>{const y=1-(i+.5)/n*2,a=i*2.39996+s;return[Math.cos(a)*Math.sqrt(1-y*y),y,Math.sin(a)*Math.sqrt(1-y*y)]});
@@ -3636,6 +3645,7 @@ const D3_BAU={
  // Truemmer
  brocken(t){t(d3_fels(13,4,.85,.34),'#ffffff',{u:.9,v:.03,g:10})},blech(t){t(d3_platte([[-15,-7],[4,-11],[15,-6],[10,2],[14,8],[-4,10],[-13,6]],4,.8),'#ffffff',{u:.9,v:.03})},splitter(t){t(d3_kegel(7,24,5),'#ffffff',{u:.9,v:.03,g:14})}};
 const D3_ZAHL={block:14,mine:14,rotor:14,birne:4,gen:22,platte:8,amboss:4,mauer:24,panzer:12,fels:6,cont:5,riss:26,traeger:70,drohne:2,stahl:3,stein:22,mutter:96,brocken:64,blech:48,splitter:24};
+
 /* ---------- Flaeche, Kamera, Szene ---------- */
 const d3={re:null,cv:null,sz:null,ka:null,held:null,ding:{},frei:[],q:2,ok:false,tot:false,lang:0,zahl:0,arm:0,box:[1e9,1e9,-1e9,-1e9],info:null};
 Object.assign(D3_BAU,{ // Agent C: grosse Bruchstuecke fuer fxBruch
@@ -3768,7 +3778,7 @@ function d3_malen(dt){if(!DREI.an)return;const fd=stop>0?dt*.1:dt;
   const du=calm?0:.8*fx_dunkel*(fx_auf<1?Math.max(0,1-fx_auf/.12):1);d3.welt[0].uniforms.uDu.value=d3.welt[1].uniforms.uDu.value=du;let etwas=false;
   for(const k in d3.ding){const D_=d3.ding[k],n=D_.n;for(const m of D_.m){m.visible=n>0;m.count=n}if(n){etwas=true;const a=D_.m[0].instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;D_.it.clearUpdateRanges();D_.it.addUpdateRange(0,n*4);D_.it.needsUpdate=true}D_.n=0}
   // Bildrate: erst Aufloesung senken, dann abschalten
-  if(st==='play'&&!still&&dt>0){d3.lang+=dt;if(++d3.zahl>=100){const m=d3.lang/d3.zahl;d3.arm=m>.024?d3.arm+1:0;if(d3.arm>=2){d3.arm=0;if(d3.q>1.1)d3.q-=.5;else if(m>.029){console.warn('3D zu langsam, weiter in 2D');DREI.an=false;d3_aus();return}}d3.lang=d3.zahl=0}}
+  if(st==='play'&&!still&&dt>0){d3.lang+=dt;if(++d3.zahl>=100){const m=d3.lang/d3.zahl;d3.arm=m>.024?d3.arm+1:0;if(d3.arm>=2){d3.arm=0;if(d3.q>.8&&!(m>.0322&&m<.0346))d3.q=Math.max(.75,d3.q-.4)/* nie auf 2D umschalten; genau 30 Bilder/s = Stromsparmodus, da hilft weniger Auflösung nicht */}d3.lang=d3.zahl=0}}
   const q=Math.min(d3.q,dpr),w=Math.round(cw*q),h=Math.round(ch*q),re=d3.re;d3_groesse(w,h,true);const Hc=d3.cv.height;d3_kamera(cw,ch,900);d3_U.uR.value=Math.max(1.5,2*Z*HK);re.setViewport(0,Hc-h,w,h);re.setScissor(0,Hc-h,w,h);re.setScissorTest(true);re.info.reset();re.clear();re.render(d3.sz,d3.ka);d3.info=re.info.render;{const b=d3.box,x0=Math.max(0,Math.floor(b[0]*q)),y0=Math.max(0,Math.floor(b[1]*q)),x1=Math.min(w,Math.ceil(b[2]*q)),y1=Math.min(h,Math.ceil(b[3]*q));if(x1>x0&&y1>y0)g.drawImage(d3.cv,x0,y0,x1-x0,y1-y0,x0/q,y0/q,(x1-x0)/q,(y1-y0)/q);b[0]=b[1]=1e9;b[2]=b[3]=-1e9}d3_aus()}
 /* Held fuer Menue und Karten: Fuss auf (0,0) von c, Hoehe h */
 function d3_portrait(c,h,t=-1,w=time){if(!DREI.an)return false;const m=c.getTransform(),q=Math.min(Math.hypot(m.a,m.b),900/h),s=h/100*q,W=Math.ceil(s*150),H_=Math.ceil(s*132),fy=s*118,tu=[-24+3*Math.sin(w*1.4),Math.sin(w*3)*5,Math.sin(w*3-1.3)*7,52];
@@ -4169,6 +4179,8 @@ function zg_malen(dt){zg_bauen();zg.uhr+=dt;const t=zg.t,p=zg.p,l=zg.l,B=zg.bild
   // Der Knall: ein Stern am gerissenen Glied, eine Druckwelle, sonst nichts
   if(l&&zg.riss&&!calm){const w=(t-(p.ab+.28-p.vor))/(p===ZG_KURZ?.17:.34);if(w>=0&&w<1){const x=SX(ZG.haken[0]-22),y=SY(ZG.haken[1]-22),R=(26+52*Math.min(1,w*4))*e*(zs/z0)**.6;g.save();g.translate(x,y);if(w<.5)for(const[f,m]of[[F.ink,1.16],['#ff7a2f',1],['#ffd23f',.72],['#fffdf0',.44]]){g.fillStyle=f;g.beginPath();for(let i=0;i<22;i++){const a=i*.2856+.2,r=R*m*(i%2?.5:.85+.4*h01(i,7))*(1-ss((w-.25)/.25));g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill()}g.globalAlpha=(1-w)*.9;g.strokeStyle='#dff8ff';g.lineWidth=(1-w)*14*e+1;g.beginPath();g.arc(0,0,(30+230*(1-(1-w)**2))*e,0,7);g.stroke();g.restore()}}
   if(l)hud(dt)}
+
+/* LERN */
 
 /* UI (nur Querformat): Karten, Anzeige im Lauf, alle Menüs, Packs, Sammlung. Eigene Namen mit ui_
    Baukasten: dunkelblaue Kacheln mit abgeschrägten Ecken und Stahlrand. Gelb = Hauptaktion/aktiv, Türkis = Kombos */
@@ -4679,7 +4691,7 @@ let ha_mx=0,ha_my=0;function male(dt){ha_mx=S.x;ha_my=S.y;if(ha_zug()){RES=dpr;i
 const ha_fps={t:0,n:0,w:0};let lt=0,fein=2.5,lang=0,zahl=0,ha_hoch=false,ha_alt='';
 /* Bildzeiten, die fast genau zu 60, 90 oder 120 Hz passen, werden darauf gerundet: das nimmt das Zittern der Uhr heraus */
 const ha_glatt=dt=>{for(const h of[1/120,1/90,1/60,1/30])if(Math.abs(dt-h)<h*.09)return h;return dt};
-function frame(n){requestAnimationFrame(frame);let dt=Math.min(.034,(n-lt)/1000||.016);lt=n;if(still||ha_hoch||st==='paused'||document.hidden)return;dt=ha_glatt(dt);if(st==='play'){ha_fps.t+=dt;ha_fps.n++}else if(st==='menu'||st==='end')if(ha_fps.n>120){ha_fps.w=Math.round(ha_fps.n/ha_fps.t);ha_fps.t=ha_fps.n=0}lang+=dt;if(++zahl>=50){if(lang/zahl>.021&&fein>1.3){fein-=.4;size()}lang=zahl=0}tick(dt)}
+function frame(n){requestAnimationFrame(frame);let dt=Math.min(.034,(n-lt)/1000||.016);lt=n;if(still||ha_hoch||st==='paused'||document.hidden)return;dt=ha_glatt(dt);if(st==='play'){ha_fps.t+=dt;ha_fps.n++}else if(st==='menu'||st==='end')if(ha_fps.n>120){ha_fps.w=Math.round(ha_fps.n/ha_fps.t);ha_fps.t=ha_fps.n=0}lang+=dt;if(++zahl>=50){if(lang/zahl>.021&&!(lang/zahl>.0322&&lang/zahl<.0346)&&fein>1.3){fein-=.4;size()}lang=zahl=0}tick(dt)}
 function tick(dt){
   if(st==='menu'){time+=dt;S.anim+=dt}
   if(st==='zug'){time+=dt;S.anim+=dt;if(ZUG.schritt)ZUG.schritt(dt);zugT-=dt;if(zugT<=0)los()}
@@ -4723,8 +4735,8 @@ Promise.all([bereit,document.fonts?.load?.('20px Wicked').catch(()=>0)]).then(()
 }
 </script>
 <script>
-/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798581108 und 29.12. 22:51 setzt build.py */
-(()=>{const V=1798581108,T='29.12. 22:51',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
+/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798584875 und 29.12. 23:54 setzt build.py */
+(()=>{const V=1798584875,T='29.12. 23:54',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
 if(location.search)try{history.replaceState(null,'',location.pathname)}catch{}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 let neu=0,zurueck=performance.now(),laeuft=false,nochmal=false,zuletzt=0;
