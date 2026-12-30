@@ -1942,7 +1942,8 @@ const SCHRITTE=["data:audio/wav;base64,UklGRiRBAABXQVZFZm10IBAAAAABAAEAAH0AAAD6A
 const RAUM=[{n:'strasse',u:0,o:600},{n:'himmel',u:780,o:1370},{n:'unten',u:-760,o:-170}];
 const CFG={
   tempo:[[0,.26],[80,.265],[175,.275],[260,.3],[420,.36],[700,.425],[1150,.475],[1800,.49],[3500,.505]], // Meter → Schirmbreiten pro Sekunde, dazwischen stetig. Ab 1150 M trägt nicht mehr das Tempo die Schwierigkeit, sondern die Muster
-  sicht:{ruhig:1.35,schwung:1.3,stoss:1.15,weit:.05}, // so viele Sekunden sieht er mindestens voraus: Grundtempo, mit Kettenschwung, im kurzen Schub durch Mut oder Tiefe. weit = so viel fährt die Kamera bei vollem Schwung zurück. Gemessen: Ein Doppelsprung bindet ihn rund 0,9 s, dazu 0,35 s Wahrnehmen
+  tempoAlt:[[0,.26],[80,.265],[175,.275],[260,.3],[420,.36],[700,.43],[1150,.5],[1800,.57],[3500,.64]], // Testlabor „Neues Tempo“ aus: die Kurve bis Runde 6, ohne Deckel
+  sicht:{ruhig:1.35,schwung:1.25,stoss:1.25,weit:.07}, // so viele Sekunden sieht er mindestens voraus: Grundtempo, mit Kettenschwung, im kurzen Schub durch Mut oder Tiefe. weit = so viel fährt die Kamera bei vollem Schwung zurück. Gemessen: Ein Doppelsprung bindet ihn rund 0,9 s, dazu 0,35 s Wahrnehmen
   breite:[1700,1900],                  // Schirmbreite, mit der das Tempo rechnet: schmale Schirme laufen fast gleich schnell
   ruheAb:[2.4,1.2,1300],               // freie Sekunden zwischen zwei Aufgaben: am Anfang, spät, ab so vielen Metern
   leicht:150,schwer:850,               // bis hierhin (Meter) bleibt es leicht, danach steigt es über so viele Meter bis ganz schwer
@@ -1956,12 +1957,16 @@ const CFG={
   ziel:{'0-1':[235,170],'2-1':[250,240],'1-0':[150,-420],'2-0':[110,330],'0-2':[330,-150],'1-2':[300,-260]}, // Ankunft: Höhe über der Unterkante, Tempo nach oben
   /* Kette */
   /* EINE Uhr: Die Kette endet nur durch ein abgelaufenes Fenster, einen Treffer, einen Wechsel ohne Fenster oder die zweite Gelegenheit, die er liegen lässt. Zeit allein kostet sie nie */
-  kette:{sicht:1.1,liefern:3.5},       // so lange muss er vor einer Gelegenheit schon frei steuern, damit sie als liegen gelassen zählt; spätestens nach so vielen Sekunden soll die Strecke eine liefern
+  kette:{sicht:1.1,liefern:3.5,hunger:6,glied:2,immer:3},       // so lange muss er vor einer Gelegenheit schon frei steuern, damit sie als liegen gelassen zählt; spätestens nach so vielen Sekunden soll die Strecke eine liefern. hunger = ohne Kette so lange kein Fenster: die nächste Aufgabe hat sicher einen Auslöser. glied = ab dieser Stufe hängt nach der ersten und dann jeder zweiten Aufgabe, ab immer nach jeder, ein leicht erreichbares Kettenglied, das nie als verpasst zählt
   /* Schwung: Tempo je Stufe (0..5), S.mo je Stufe, so schnell zieht er an, so langsam klingt er aus (Sekunden) */
   schwung:{tempo:[1,1,1.1,1.2,1.3,1.3],mo:[0,.12,.3,.5,.75,1],an:.45,aus:1.5},
   frei:{rettung:[1.4,1.95,1.7],wechsel:[1.4,1.85,1.75],kombo:[1.4,2.05,1.35]}, // freie Bahn nach der Ankunft in Sekunden, je Raum. In der Luft länger: dort muss er erst Höhe gewinnen. Ziel: erste Pflichtreaktion frühestens 1,2 s nach der Übergabe
   schutz:[.5,.5,.6,1.2,1.2],           // Schutz nach der erzwungenen Bewegung, je Stufe
-  over:{T:4,tempo:1.6,aus:.9,feuer:.18,frei:1.9,schutz:.8}, // Dauer, Tempofaktor, davon weicher Ausklang am Ende, Schussfolge, freie Bahn danach (Sekunden Grundtempo), Schutz danach
+  /* Overdrive: art = welche Fassung fährt. form = [Sekunde, Vielfaches des Grundtempos], dazwischen weich. gruppen = dann reagiert je eine Gruppe von Zielen, folge = Abstand der Treffer darin.
+     aus = Ausklang am Ende, frei = freie Bahn danach (Sekunden Grundtempo), halt = Innehalten vor dem Abschuss. bild = Kamera zurück, Held nach vorn (Anteil von KA.vor): [Sekunde, weit, vor] */
+  over:{T:4,art:'B',form:{A:[[0,1],[.07,3],[.35,3],[.6,1.95],[3.5,1.95],[4,1]],B:[[0,1],[.07,2.2],[.35,2.2],[.75,1.65],[1.55,1.65],[1.67,2.2],[1.85,2.2],[2.25,1.65],[2.8,1.65],[2.92,2.2],[3.1,2.2],[4,1]]},
+    bild:{A:[[0,0,0],[.12,.78,.65],[.4,.78,.65],[1.3,.78,.12],[3.4,.6,0],[4,0,0]],B:[[0,0,0],[.12,1,.65],[.5,1,.65],[1.6,1,.3],[3.1,.8,0],[4,0,0]]},
+    gruppen:[.05,1.2,2.45],folge:.08,aus:.55,frei:[1.5,2.1,1.6],halt:.07,schutz:.8},
   /* Kombinationen. T = erzwungene Bewegung, zus = Zusatzstrecke in Sekunden Grundtempo, n = Schüsse/Splitter auf Stufe 1 */
   kraft:{
     '0-1':{name:'STERNENSALVE',n:2},
@@ -1973,6 +1978,7 @@ const CFG={
   menge:[1,1.06,1.25,1.3,1.4],laenge:[1,1.06,1.25,1.3,1.35], // Zusatzstrecke und Dauer je Stufe
   stern:{tempo:[3.2,3.3,3.6,3.7,3.8],lang:[0,.04,.24,.28,.34],ziel:250}, // Vielfaches des Lauftempos, Verlängerung der Bahn, Ankunftshöhe
   boostMax:40,ruhe:[1.1,.85],          // kleines Extratempo durchs Zerlegen von Sachen
+  griff:{tief:30,T:.07,bis:46},        // Dachkante: So knapp darunter (Einheiten) zieht er sich noch hoch, so lange, höchstens so weit hinter der Kante
   puffer:.2,pufferBoden:.09,coyote:.11, // zu früh / zu spät getippt zählt trotzdem. pufferBoden = so lange vor dem Aufsetzen, wenn er in der Luft nichts mehr auslösen kann
   frisch:.15,                          // nach einem Treffer: Tipps in dieser Zeit galten noch dem alten Gadget
   magnet:[75,200],                     // Münzen fliegen aus diesem Abstand zu ihm: normal, mit Kraft
@@ -1990,12 +1996,12 @@ const CFG={
   jet:[500,230,860],jetG:[1550,1500],jetMax:760,takt:.15, // Stoß aus dem Fallen, Zugabe im Steigen, Höchsttempo; Schwerkraft steigend/fallend; schnellster Sturz; Abstand der Stöße beim Halten
   himmel:{o:485,bremse:7,wind:90,kraft:4200,zaeh:10}, // höchste Fußhöhe, so weich drosselt die Decke; ab dieser Höhe trägt der Luftstrom, Stärke, Dämpfung
   /* Bohrer: steig = Höhe je Sekunde bei Starttempo, daraus wird der feste Winkel */
-  bohr:{steig:350,hoch:.45,grad:[20,38],schwenk:11,weich:8,ruhig:.4,flug:{g:1300,sturz:620,absprung:1.15,dreh:13,greif:.12}},unten:{u:14,o:530,h:52} // tiefste und höchste Fußhöhe im Tunnel, Höhe des Körpers. flug: Schwerkraft im freien Raum, schnellster Sturz, so schnell dreht sich die Haltung, so lange greift die Spitze beim Wiedereintritt
+  bohr:{steig:350,hoch:.45,grad:[20,38],schwenk:11,weich:8,ruhig:.4,flug:{g:1300,sturz:620,absprung:1.15,dreh:13,greif:.12,ruck:300,auftrieb:[130,1500,3]}},unten:{u:14,o:530,h:52} // tiefste und höchste Fußhöhe im Tunnel, Höhe des Körpers. flug: Schwerkraft im freien Raum, schnellster Sturz, so schnell dreht sich die Haltung, so lange greift die Spitze beim Wiedereintritt
 };
 /* Drehwinkel des Saltos in Grad, 0 bis 360, nie zurück. Genau beim Schuss 180, bleibt halt Sekunden stehen. Kommt der Schuss früher (Boden nah), läuft der erste Teil schneller */
 const saltoGrad=(s=S.salto)=>{if(!s)return 0;const Q=CFG.salto,D=Q.dreh,t=s.schuss?Q.schuss+s.t-s.T:Math.min(1,s.t/s.T)*Q.schuss;for(let i=1;i<D.length;i++)if(t<D[i][0])return lerp(D[i-1][1],D[i][1],Math.max(0,(t-D[i-1][0])/(D[i][0]-D[i-1][0])));return 360};
 /* ---------- Testlabor: jede neue Regel einzeln an- und abschaltbar, bleibt gespeichert. labor('momentum') fragt, laborSetzen('momentum',false) schaltet, LABOR_N = Namen für die Optionen ---------- */
-const LABOR_N={momentum:'Schwung',praezision:'Präzision',risiko:'Risiko',tiefe:'Tiefe',chance:'Letzte Chance'},LABOR={momentum:true,praezision:true,risiko:true,tiefe:true,chance:true};
+const LABOR_N={tempo:'Neues Tempo',momentum:'Schwung',praezision:'Präzision',risiko:'Risiko',tiefe:'Tiefe',chance:'Letzte Chance'},LABOR={tempo:true,momentum:true,praezision:true,risiko:true,tiefe:true,chance:true};
 {const l=load('kk-labor',null);if(l&&typeof l==='object')for(const k in LABOR)if(typeof l[k]==='boolean')LABOR[k]=l[k]}
 const labor=n=>LABOR[n]!==false,laborSetzen=(n,b)=>{if(!(n in LABOR))return false;LABOR[n]=!!b;save('kk-labor',{...LABOR});if(n==='chance'&&!b&&S&&S.rettung)S.rettung=null;return LABOR[n]};
 const NAME=['Blaster','Handbooster','Bohrer'],HOW=['Tippen: springen. In der Luft nochmal: Schuss nach unten','Tippen: ein Schub. Halten: steigen','Tippen: Richtung wechseln'],COL=['#3f7dff','#ff9a1f','#8e9abb'],INK='#2b1524';
@@ -2025,7 +2031,7 @@ function strecken(fn,...a){if(typeof fn!=='function')return;if(saat.an)return fn
 function reset(){fxReset();saat.keim=saat.fest||1+Math.floor(Math.random()*999999);saat.fest=0;saat.key='';saat.M=[];eing=[];C=deck.map(t=>({t,ch:1,out:false,used:false,neu:-9,lad:CFG.laden}));shake=C.map(()=>0);const ra=st==='menu'?0:deck[0];
   S={x:0,y:RAUM[ra].u+[0,230,250][ra],vx:0,vy:0,dj:true,spin:0,born:-9,die:null,until:-1,boost:0,gr:ra!==1,sq:0,inv:1,ride:null,cur:0,chain:0,held:false,ht:0,air:0,fl:RAUM[ra].u,off:0,pop:null,el:-1,elT:0,fire:0,stone:0,glide:0,pu:null,found:0,buf:0,rel:0,top:0,smash:0,hi:0,lo:0,pow:0,slam:0,wall:false,fast:false,anim:0,dead:0,mom:0,star:null,dopp:0,muttern:0,kette:false,sturz:0,dreh:0,schub:0,flug:null,greif:null,next:null,gut:0,fen:null,perf:0,perfN:0,komboM:0,mess:null,schw:0,bohr:0,ser:0,
     raum:ra,reise:null,kraft:null,kette3:0,over:0,overF:0,overN:0,sperre:-1,extra:0,reakt:0,leistN:[0,0,0],mutAlt:0,letztes:C.length===1,weit:0,vor:0,skim:false,log:{},
-    keim:saat.keim,test:null,stT:0,salto:null,stern:null,kern:false,stossT:9,hand:0,form:0,stossN:0,bw:ra===2?-8:0,bz:0,bd:-1,ruhT:ra===2?.6:0,stoff:'luft',stoffT:0,stufe:0,frist:null,warn:0,warnT:-9,mo:0,moT:1,moM:0,mut:0,mutT:0,zug:0,tiefe:0,tief:0,rettung:null,rettN:0,freiT:0,luftN:0,zwang:0,nach:0,lupe:1,vorm:null,bez:0,bezW:-1,zerN:0,ev:{}};
+    keim:saat.keim,test:null,stT:0,salto:null,stern:null,kern:false,stossT:9,hand:0,form:0,stossN:0,bw:ra===2?-8:0,bz:0,bd:-1,ruhT:ra===2?.6:0,stoff:'luft',stoffT:0,stufe:0,frist:null,warn:0,warnT:-9,mo:0,moT:1,moM:0,mut:0,mutT:0,zug:0,tiefe:0,tief:0,ovArt:null,ovZug:[],ovBis:0,tor:null,griff:null,rettung:null,rettN:0,freiT:0,luftN:0,zwang:0,nach:0,lupe:1,vorm:null,bez:0,bezW:-1,zerN:0,ev:{}};
   O=[];time=0;stop=0;lastK='';erst=gelernt<2?0:9;lastB=900;V=[{x:-52,n:2,s:7,f:0},{x:92,n:3,s:3,f:0}];lastX=900;lastU=1500;lastC=-300;lastH=1800;trail=[];G=[];signs=[];sec=null;S.vx=base();strecken(typeof neueStrecke==='function'&&neueStrecke,ra,S.x+base()*2.2);strecken(spawn)}
 /* play(): Los-Knopf und Nochmal. Gibt es die Zugszene, läuft erst der Ausbruch (beim ersten Mal lang, danach kurz), dann übernimmt der Spieler */
 let zugT=0,zugN=load('kk-zug',0);
@@ -2035,11 +2041,11 @@ const intro=()=>{const t=C[S.cur].t,le=typeof LERN==='object'&&LERN&&LERN.an;if(
   if(st==='play'&&shown[t]<2&&!le){shown[t]++;uiTipp(HOW[t])}};
 const met=()=>Math.floor(S.x/60);
 /* Tempo: kurve(m) in sichtbaren Schirmbreiten pro Sekunde, tempo(m) in Welt-Einheiten pro Sekunde */
-const kurve=m=>{const K=CFG.tempo;if(m<=0)return K[0][1];for(let i=1;i<K.length;i++)if(m<K[i][0])return lerp(K[i-1][1],K[i][1],(m-K[i-1][0])/(K[i][0]-K[i-1][0]));return K[K.length-1][1]};
+const kurve=m=>{const K=labor('tempo')?CFG.tempo:CFG.tempoAlt;if(m<=0)return K[0][1];for(let i=1;i<K.length;i++)if(m<K[i][0])return lerp(K[i-1][1],K[i][1],(m-K[i-1][0])/(K[i][0]-K[i-1][0]));return K[K.length-1][1]};
 /* grund(m) = Grundtempo, tempo(m) = womit die Strecke Abstände rechnet: mit Schwung stehen die Aufgaben weiter auseinander, die Vorwarnzeit bleibt gleich */
 /* Kein Schirm fährt schneller, als er vorausblicken kann: auf kleinen Handys greift die Grenze früher */
-const sichtRuhe=()=>cw*(1-KA.links)/Z0,grund=m=>Math.min(kurve(m)*cl(VW,...CFG.breite),sichtRuhe()/CFG.sicht.ruhig),base=()=>grund(S.x/60),/* Der Schwung nimmt nur so viel, wie an Sicht übrig ist. Die Stufen bleiben dabei unterscheidbar */
-moKraft=()=>cl((sichtRuhe()/(1-(calm?0:CFG.sicht.weit))/CFG.sicht.schwung/base()-1)/(CFG.schwung.tempo[4]-1),0,1),
+const sichtRuhe=()=>cw*(1-KA.links)/Z0,grund=m=>Math.min(kurve(m)*cl(VW,...CFG.breite),labor('tempo')?sichtRuhe()/CFG.sicht.ruhig:1e9),base=()=>grund(S.x/60),/* Der Schwung nimmt nur so viel, wie an Sicht übrig ist. Die Stufen bleiben dabei unterscheidbar */
+moKraft=()=>!labor('tempo')?cl((1250-base())/500,.35,1):cl((sichtRuhe()/(1-(calm?0:CFG.sicht.weit))/CFG.sicht.schwung/base()-1)/(CFG.schwung.tempo[4]-1),0,1),
 moZiel=()=>labor('momentum')&&S&&S.stufe<5?1+(CFG.schwung.tempo[S.stufe]-1)*moKraft():1,tempo=m=>grund(m)*Math.max(moZiel(),S&&!S.over?S.moT:1);
 /* So viele Sekunden Ruhe liegen zwischen zwei Aufgaben (für die Strecke) */
 const ruheAbstand=m=>lerp(CFG.ruheAb[0],CFG.ruheAb[1],ss(cl(m/CFG.ruheAb[2],0,1)));
@@ -2075,10 +2081,15 @@ function schub(M,T,wart=0){if(S.pu)M+=S.pu.M-S.pu.ist;S.pu={v:1.2,T,u:0,M,peak:M
    Jede Gefahr löst höchstens einmal aus (o.lst). Ein offenes Fenster wird nie verlängert. Ohne wählbare Karte gibt es keins */
 const LEIST=['schuss','knapp','durchbruch'];
 const zieleDa=()=>{const L=[],t=C[S.cur].t;for(let i=0;i<C.length;i++)if(i!==S.cur&&C[i].t!==t&&frei(C[i])&&!L.includes(C[i].t))L.push(C[i].t);return L};
-function leistung(art,x=S.x,y=S.y+46,o=null){if(art==='knapp'&&typeof d3b==='object')d3b.eng=1;if(st!=='play'||S.reise||art!=='glied'&&LEIST[C[S.cur].t]!==art)return false;if(o){if(o.lst)return false;o.lst=1}
+function leistung(art,x=S.x,y=S.y+46,o=null){if(art==='knapp'&&typeof d3b==='object')d3b.eng=1;if(torAn()&&art!=='glied')return false;if(st!=='play'||S.reise||art!=='glied'&&LEIST[C[S.cur].t]!==art)return false;if(o){if(o.lst)return false;o.lst=1}
   if(art==='knapp'||art==='durchbruch'||art==='schuss'&&!labor('praezision'))chanceTeil(art);if(S.zwang>0||S.over>0)return false;if(art!=='glied')S.leistN[C[S.cur].t]++;if(S.fen||S.letztes)return false;return fensterAuf(art,x,y)}
-function fensterAuf(art,x,y){const z=zieleDa();if(!z.length)return false;S.warn=0;S.fen={t:0,T:CFG.fenster,ziele:z,von:{x,y},art};ereignis('fenster',{art,ziele:z.slice()});lo_ton('fenster');return true}
+function fensterAuf(art,x,y){const z=zieleDa();if(!z.length)return false;S.warn=0;S.fenT=time;S.fen={t:0,T:CFG.fenster,ziele:z,von:{x,y},art};ereignis('fenster',{art,ziele:z.slice()});lo_ton('fenster');return true}
 function fenster(dt){const F=S.fen;if(!F)return;F.t+=dt;const z=zieleDa();F.ziele=z;if(F.t>=F.T||!z.length){S.fen=null;ereignis('abgelaufen',{art:F.art});if(S.stufe)kettenEnde('abgelaufen')}}
+/* ---------- Kettentor (Strecke führt S.tor={raum,ph,t,n}). torFrei() = darf jetzt eins beginnen. torOffen(grund) gibt den Weg frei: 'treffer' | 'over' | 'kombo' (perfekter Wechsel zerlegt den zweiten Riegel) | 'wechsel'.
+   Die Strecke darf torOffen selbst liefern (dann gilt ihre), sonst schaltet diese hier nur die Phase. Solange es arbeitet, ist das Kettenglied die einzige Quelle für ein Fenster, und die Kette kann nicht wegen verpasster Gelegenheiten reißen ---------- */
+const torAn=()=>!!S.tor&&S.tor.ph!=='offen',torFrei=()=>st==='play'&&!S.tor&&!S.over&&!S.reise&&!S.kraft&&!S.fen&&!S.ride&&!S.stern&&S.inv<=0;
+function torOffen(grund){if(!torAn())return;S.tor.ph='offen';S.tor.t=0;S.tor.grund=grund;for(const o of O)if(o.tor&&!o.gone&&!o.due)treffe(o,.02+Math.max(0,o.x-S.x)/6000)}
+const torAuf=grund=>{if(torAn())melde(torOffen,grund)};
 /* ---------- Kette: Stufe 1..5. Nach der Spezialphase laufen 4 steuerbare Sekunden bis zum nächsten Auslöser. Ein offenes Fenster läuft immer ganz aus ---------- */
 function kettenEnde(grund){if(!S.stufe)return;const n=S.stufe;S.stufe=S.kette3=S.chain=S.perf=0;S.warn=0;S.kette=false;S.vorm=null;ereignis('ende',{grund,von:n});melde(typeof fxKettenEnde==='function'&&fxKettenEnde,grund,n)}
 /* Taugt o dem jetzigen Gadget als Auslöser? */
@@ -2086,13 +2097,15 @@ const gelegen=o=>{if(o.gone||o.due||o.lst||o.opfer)return false;if(o.k==='glied'
 /* chance(sek) = nächste erreichbare Gelegenheit des aktuellen Gadgets in den nächsten sek Sekunden, sonst null */
 function chance(sek){const b=S.x+Math.max(S.vx,base())*sek+120;let z=null;for(const o of O)if(o.x+o.w>S.x&&o.x<b&&gelegen(o)&&(!z||o.x<z.x))z=o;return z}
 /* Läuft eine Kette, die auf Nachschub wartet? Die Strecke fragt das und stellt dann bald ein Muster mit Auslöser hin */
-const ketteWartet=()=>S.stufe>0&&!S.over&&!S.letztes;
+/* Ohne Kette zu lange kein Fenster: Die Strecke bringt dann sicher eine Gelegenheit */
+const ketteHungrig=()=>!S.stufe&&!S.letztes&&!S.fen&&!torAn()&&time-Math.max(S.fenT||0,0)>CFG.kette.hunger;
+const ketteWartet=()=>S.stufe>0&&!S.over&&!torAn()&&!S.letztes;
 /* Eine deutlich erreichbare Gelegenheit (o.gel) zieht ungenutzt vorbei. Ruft die Strecke oder kette_, jedes Objekt zählt höchstens einmal. Beim ersten Mal flackert das Glied, beim zweiten Mal endet die Kette */
-function verpasst(o){if(o){if(o.vp)return;o.vp=1}if(st!=='play'||!S.stufe||S.fen||S.over>0||S.zwang>0||S.reise||S.freiT<CFG.kette.sicht)return;S.warn++;S.warnT=time;const n=S.warn;ereignis('verpasst',{n,k:o?o.k:''});melde(typeof fxWarnung==='function'&&fxWarnung,n);if(n>=2)kettenEnde('verpasst')}
+function verpasst(o){if(o){if(o.vp)return;o.vp=1}if(st!=='play'||!S.stufe||S.fen||torAn()||S.over>0||S.zwang>0||S.reise||S.freiT<CFG.kette.sicht)return;S.warn++;S.warnT=time;const n=S.warn;ereignis('verpasst',{n,k:o?o.k:''});melde(typeof fxWarnung==='function'&&fxWarnung,n);if(n>=2)kettenEnde('verpasst')}
 function kette_(dt){S.freiT=S.zwang>0||S.reise||S.ride||S.inv>0||S.over>0?0:S.freiT+dt;if(!S.stufe)return;for(const o of O)if(o.gel&&!o.vp&&o.x+o.w<S.x-40){if(gelegen(o)||o.kn===1&&!o.lst&&C[S.cur].t===1)verpasst(o);else o.vp=1}}
 /* Schwung: Tempo und S.mo laufen weich zum Wert der Stufe, nach dem Ende langsam zurück. Der Overdrive klingt in seinen letzten Zehnteln selbst aus */
-function schwung(dt){const W=CFG.schwung,V=CFG.over,an=labor('momentum'),ov=S.over>0,k=ov?ss(cl(S.over/V.aus,0,1)):0,z=ov?lerp(1,V.tempo,k):moZiel(),m=ov?Math.max(.12,k):an?W.mo[Math.min(4,S.stufe)]:0,f=q=>1-Math.exp(-dt/q);
-  S.moT+=(z-S.moT)*f(ov?.16:z>S.moT?W.an:S.wehT>0?.3:W.aus);if(Math.abs(z-S.moT)<.002)S.moT=z;S.mo+=(m-S.mo)*f(m>S.mo?.25:ov?.2:.7);if(Math.abs(m-S.mo)<.003)S.mo=m;S.wehT=Math.max(0,(S.wehT||0)-dt);
+function schwung(dt){const W=CFG.schwung,V=CFG.over,an=labor('momentum'),ov=S.over>0,k=ov?ss(cl(S.over/V.aus,0,1)):0,z=ov?ovF(S.overT-S.over):moZiel(),m=ov?Math.max(.12,k):an?W.mo[Math.min(4,S.stufe)]:0,f=q=>1-Math.exp(-dt/q);
+  if(ov)S.moT=z;else S.moT+=(z-S.moT)*f(z>S.moT?W.an:S.wehT>0?.3:W.aus);if(Math.abs(z-S.moT)<.002)S.moT=z;S.mo+=(m-S.mo)*f(m>S.mo?.25:ov?.2:.7);if(Math.abs(m-S.mo)<.003)S.mo=m;S.wehT=Math.max(0,(S.wehT||0)-dt);
   if(S.zug){S.zug*=Math.exp(-dt*CFG.mut.weg);if(S.zug<8)S.zug=0}if(S.mut&&(S.mutT-=dt)<=0)S.mut=0;
   if(S.raum===2&&!S.reise)S.tiefe=cl(1-(lokal()-CFG.unten.u)/(CFG.unten.o-CFG.unten.u),0,1);else if(!S.reise&&!S.zwang)S.tiefe=0}
 /* ---------- Trefferprotokoll: die letzten 20 Treffer, nur auf diesem Gerät (localStorage kk-treffer). trefferLog() = Liste, trefferText() = zum Kopieren, trefferWeg() = leeren.
@@ -2139,7 +2152,7 @@ function messen(dt){const M=S.mess,d=(S.vx-base())*dt/60;if(!M){if(S.moT>1.001||
 /* Was Schwung, Mut und Tiefe außerhalb der Fähigkeiten gebracht haben, meldet sich gesammelt, wenn alles ausgeklungen ist */
 function schwungEnde(){const m=S.moM;S.moM=0;if(m>0)ereignis('zusatzmeter',{m,id:'schwung'})}
 function messEnde(){const M=S.mess;S.mess=null;if(!M)return;S.komboM+=M.m;ereignis('zusatzmeter',{m:M.m,id:M.k});if(M.m>=3&&st==='play')uiPlus(Math.round(M.m),M.p)}
-const frisch=j=>{S.from=S.cur;S.cur=j;S.born=time;S.ht=0;S.air=1;S.dj=true;S.spin=0;S.gr=false;S.wall=false;S.ride=null;S.glide=0;S.slam=0;S.fly=false;S.sturz=0;S.next=null;S.bohr=0;S.schw=0;S.hoch=false;S.skim=false;S.fen=null;S.salto=null;S.flug=S.greif=null;S.stossT=9;S.letztes=C.filter(c=>!c.out).length===1};
+const frisch=j=>{S.from=S.cur;S.cur=j;S.born=time;S.ht=0;S.air=1;S.dj=true;S.spin=0;S.gr=false;S.wall=false;S.ride=null;S.glide=0;S.slam=0;S.fly=false;S.sturz=0;S.next=null;S.bohr=0;S.schw=0;S.hoch=false;S.skim=false;S.fen=null;S.salto=null;S.flug=S.greif=S.griff=null;S.stossT=9;S.letztes=C.filter(c=>!c.out).length===1};
 /* ---------- Reise: von einer Höhe in die nächste, durch die echten Schichten. Der Held behält seinen Schwung, die Kamera fährt mit, danach steht sie wieder ----------
    S.reise={von,zu,t,T,halt,perf,rettung,b,stern} , b = Unterkante des Bildausschnitts in Welthöhe */
 function reise(zu,perf,rettung=false,id=''){const von=S.raum,a=von+'-'+zu,Z_=id==='1-0'&&perf?[250,-60]:id==='0-2'&&perf?[300,0]:CFG.ziel[a];S.fl=RAUM[zu].u;if(von===zu){S.raum=zu;if(rettung)gleicherRaum();return}
@@ -2148,7 +2161,7 @@ function reise(zu,perf,rettung=false,id=''){const von=S.raum,a=von+'-'+zu,Z_=id=
 /* Durch Straßendecke oder Dachkante: genau einmal je Durchgang, an der echten Stelle */
 function trenn(y0,y1,R){for(const y of RAUM_TRENN)if(y0<y!==y1<y){melde(typeof fxDurchbruch==='function'&&fxDurchbruch,y,R.von,R.zu);if(y===0)ereignis('durchbruch',{auf:y1>y0});if(R.perf&&!calm)beben(.22);if(S.kraft&&S.kraft.id==='1-2'&&y===0)einschlag()}}
 /* Die neue Strecke beginnt hinter dem sicheren Auslauf. nach = Kombo, die ihn hergebracht hat: dann soll das erste Muster einen Auslöser hergeben */
-function streckeNeu(R){R.neu=true;const K=S.kraft,rest=K?Math.max(0,K.T-K.t):R.T-R.t,v=base(),x=S.x+v*rest*Math.max(1,moZiel(),S.moT)+(K&&K.tief?v*CFG.tiefe.vor[K.tief]/CFG.mut.weg:0)+(S.pu?S.pu.M-S.pu.ist:0)+(S.stern?sternRest():0);S.sicher=x+v*CFG.frei[K?'kombo':R.rettung?'rettung':'wechsel'][R.zu]*Math.max(1,moZiel(),K?1:lerp(1,S.moT,.4));strecken(typeof neueStrecke==='function'&&neueStrecke,R.zu,S.sicher,K?{nach:K.id,stufe:K.stufe,chance:true}:{rettung:R.rettung});
+function streckeNeu(R){R.neu=true;const K=S.kraft,rest=K?Math.max(0,K.T-K.t):R.T-R.t,v=base(),x=S.x+v*rest*Math.max(1,moZiel(),S.moT)+(K&&K.tief?v*CFG.tiefe.vor[K.tief]/CFG.mut.weg:0)+(S.pu?S.pu.M-S.pu.ist:0)+(S.stern?sternRest():0);S.sicher=x+v*CFG.frei[K?'kombo':R.rettung?'rettung':'wechsel'][R.zu]*Math.max(1,moZiel(),K?1:lerp(1,S.moT,.4));if(K&&S.stufe===5)S.ovBis=x+v*(ovWeg()+CFG.over.frei[R.zu]);strecken(typeof neueStrecke==='function'&&neueStrecke,R.zu,S.sicher,K?{nach:K.id,stufe:K.stufe,chance:true}:{rettung:R.rettung});if(K&&S.stufe===5)ovPlan(x,v);
   if(K)opfer(K,x,v);
   // Torpedo: massive, dafür markierte Schicht quer über den ganzen Tunnel. Liefert die Strecke keine, steht hier eine
   if(K&&K.id==='0-2'&&!O.some(o=>o.torp)){const a=S.x+v*rest*.45+(S.pu?S.pu.M*.45:0),q=RAUM[2];for(let i=0;i<(K.stufe>2?2:1);i++)put('wand',a+i*v*.55,62,{yu:q.u-20,yo:q.o+20,y0:q.u-20,y1:q.o+20,hart:1,ris:0,un:1,torp:1});O.sort((a,b)=>a.x-b.x)}}
@@ -2166,7 +2179,7 @@ function gleicherRaum(){const p=S.raum===0&&pitOf(S.x);S.inv=1.8;if(p&&S.y<0){ki
 function burst(j){const c=C[S.cur],t=c.t,nt=C[j].t,F=S.fen,perf=!!F&&F.ziele.includes(nt),id=t+'-'+nt,rest=F?F.T-F.t:0;
   if(perf){S.hast=0;S.perfN++;S.reakt=S.perfN;gelernt++;if(gelernt<9)save('kk-perf',gelernt);S.stufe=Math.min(5,S.stufe+1);S.warn=0;S.vorm=null;S.top=Math.max(S.top,S.stufe)}
   else{const H=CFG.hastig;S.hast=Math.max(0,(S.hast||0)-(time-(S.normT??-99))/H.zeit)+1;S.normT=time;S.fen=null;kettenEnde('normal')}
-  const stufe=perf?S.stufe:0;if(t===2){S.tiefe=cl(1-(lokal()-CFG.unten.u)/(CFG.unten.o-CFG.unten.u),0,1);S.tief=labor('tiefe')?(S.tiefe>=CFG.tiefe.ab[1]?2:S.tiefe>=CFG.tiefe.ab[0]?1:0):0}else S.tief=0;S.mut=0;c.ch=0;c.used=true;c.lad=Math.min(CFG.hastig.max,CFG.laden+Math.max(0,(S.hast||0)-2)*CFG.hastig.mehr);frisch(j);C[j].ch=1;C[j].used=false;C[j].neu=time;
+  const stufe=perf?S.stufe:0;torAuf(perf?'kombo':'wechsel');if(stufe===5)S.ovArt=nt;if(t===2){S.tiefe=cl(1-(lokal()-CFG.unten.u)/(CFG.unten.o-CFG.unten.u),0,1);S.tief=labor('tiefe')?(S.tiefe>=CFG.tiefe.ab[1]?2:S.tiefe>=CFG.tiefe.ab[0]?1:0):0}else S.tief=0;S.mut=0;c.ch=0;c.used=true;c.lad=Math.min(CFG.hastig.max,CFG.laden+Math.max(0,(S.hast||0)-2)*CFG.hastig.mehr);frisch(j);C[j].ch=1;C[j].used=false;C[j].neu=time;
   S.kette3=S.chain=S.perf=stufe;S.kette=perf;S.mom=perf?1:0;S.sq=1;S.hart=t;S.pow=perf?.9+.3*Math.min(3,stufe):.3;S.die={t,big:perf,nt};
   S.star={t:0,perf:Math.min(3,stufe),stufe,kombo:id,T:perf?CFG.star:CFG.starN,von:t,zu:nt,karte:j,richt:t===2?'hoch':nt===2?'runter':'vor',art:0,pow:S.pow};
   if(S.mess)messEnde();if(perf)kraftAn(id,stufe);else S.inv=Math.max(S.inv,.1);
@@ -2181,7 +2194,7 @@ function kraftAn(id,stufe){const K=CFG.kraft[id]||CFG.kraft['0-1'];S.log[id]??={
 /* Die Steuerung kommt zurück: Schutz läuft kurz weiter, Frist oder Overdrive beginnt, eine Vormerkung öffnet ihr volles Fenster */
 function kraftEnde(){const K=S.kraft;if(!K)return;S.kraft=null;S.zwang=0;S.inv=Math.max(S.inv,CFG.schutz[K.stufe-1]);melde(typeof fxKraftEnde==='function'&&fxKraftEnde,K.id);
   if(K.tief)S.zug=Math.max(S.zug,base()*CFG.tiefe.vor[K.tief]);
-  if(S.stufe===5){S.over=S.overT=CFG.over.T;S.overN++;S.overF=.3;ereignis('overdrive');melde(typeof fxOverdrive==='function'&&fxOverdrive,true)}
+  if(S.stufe===5){S.over=S.overT=CFG.over.T;S.overN++;S.ovArt=C[S.cur].t;S.ovG=0;S.ovZug=[];S.boost=S.zug=S.nach=0;S.pu=null;if(!calm)stop=Math.max(stop,CFG.over.halt);ereignis('overdrive');torAuf('over');melde(typeof fxOverdrive==='function'&&fxOverdrive,true)}
   ereignis('frei',{id:K.id,stufe:K.stufe});if(S.vorm&&!S.over){const v=S.vorm;S.vorm=null;fensterAuf('marke',v.x,v.y)}ankunft()}
 /* Treffbare Gefahren vor ihm, die nächste zuerst */
 const zielListe=(a,b)=>{const L=typeof ziele==='function'?ziele(S.x+a,S.x+b):O.filter(o=>near_(o,a,b)).map(o=>({o,x:o.x+o.w/2,y:oMitte(o)}));return L.filter(q=>!q.o.gone&&!q.o.due&&!q.o.kz&&!harmlos(q.o)&&!q.o.torp).sort((a,b)=>a.x-b.x)};
@@ -2191,10 +2204,22 @@ const kraftSchuss=z=>{melde(typeof fxKraftSchuss==='function'&&fxKraftSchuss,z.x
 /* Meteor: Druckwelle beim Durchschlagen der Straße */
 function einschlag(){stop=calm?0:.05;beben(.4);melde(typeof fxEinschlag==='function'&&fxEinschlag,S.x,.9)}
 /* Dort, wo der Overdrive ausklingt, ist die Bahn frei: Was hinter dem Bildrand in dieses Stück gebaut wurde, verschwindet, was man schon sieht, fliegt am Ende in die Luft */
-const overRest=()=>{const V=CFG.over;let q=0;for(let t=S.over;t>0;t-=.05)q+=lerp(1,V.tempo,ss(cl(t/V.aus,0,1)))*.05;return q*base()};
-function overFrei(){const a=S.x+overRest(),b=a+base()*CFG.over.frei,sicht=S.x+VW*.8;let weg=false;for(const o of O){if(o.gone||o.due||o.x+o.w<a-60||o.x>b||o.k==='glied')continue;if(o.x>sicht){o.gone=weg=true;o.still=o.gz=1;o.t=-9}else if(!harmlos(o)&&S.over<.35)treffe(o,.02+Math.max(0,o.x-S.x)/6000)}if(weg)O=O.filter(o=>!(o.still&&o.t===-9))}
+const ovF=t=>{const F_=CFG.over.form[CFG.over.art];for(let i=1;i<F_.length;i++)if(t<F_[i][0]){const a=F_[i-1],b=F_[i];return lerp(a[1],b[1],ss((t-a[0])/(b[0]-a[0])))}return 1};
+const ovBild=n=>{const F_=CFG.over.bild[CFG.over.art],t=S.overT-S.over;for(let i=1;i<F_.length;i++)if(t<F_[i][0]){const a=F_[i-1],b=F_[i];return lerp(a[n],b[n],ss((t-a[0])/(b[0]-a[0])))}return 0};
+/* Weg im Overdrive zwischen zwei Zeitpunkten, in Sekunden Grundtempo */
+const ovWeg=(a=0,b=CFG.over.T)=>{let q=0;for(let t=a+.005;t<b;t+=.01)q+=ovF(t)*.01;return q};
+const overRest=()=>ovWeg(S.overT-S.over)*base();
+/* ---------- Trefferstaffel: drei Gruppen von Zielen (o.ovg = 0|1|2, liefert ovZiele(raum,x0,x1,gruppe) der Strecke). Zur Zeit der Gruppe reagieren sie der Reihe nach vom Helden weg nach vorn: der Blick läuft voraus.
+   S.ovZug = {x,y,o,t,n,gruppe,tot} der laufenden Gruppe, t = Spielzeit des Treffers. Je Treffer fxOvTreffer(art,x0,y0,x1,y1,n,gruppe), x0/y0 = voriges Ziel oder der Held ---------- */
+function ovPlan(x,v){const V=CFG.over,sw=sichtRuhe();for(let i=0;i<3;i++){const p=x+v*ovWeg(0,V.gruppen[i]),a=O.length,g_=typeof ovZiele==='function'?ovZiele:ovZieleEinfach;strecken(g_,S.raum,p+sw*.32,p+sw*.95,i);for(let k=a;k<O.length;k++)O[k].ovg=i}
+  // Zwischen den Gruppen steht nichts, was ihn aufhält, und am Ende sieht er die freie Ausfahrt
+  const aus=x+v*ovWeg(0,V.T-.55);O=O.filter(o=>o.ovg!==undefined||o.x+o.w<x||o.x>S.ovBis||o.k==='plat'||o.ovd||o.x<aus&&!harmlos(o)&&zerstoerbar(o));O.sort((a,b)=>a.x-b.x)}
+function ovZieleEinfach(raum,a,b,i){const u=RAUM[raum].u,n=4;for(let k=0;k<n;k++){const x=lerp(a,b,k/(n-1)),y=u+[190,320,250,390][(k+i)%4];raum===0?put('kiste',x,64,{h:64,y0:0,y1:64}):raum===1?put('mine',x,56,{y,p:k,A:5,y0:y-28,y1:y+28}):put('fels',x,116,{c:y,q:58,riss:1,rot:k*70,y0:y-58,y1:y+58})}}
+function ov_(dt){const V=CFG.over,t=S.overT-S.over;if(S.ovG<3&&t>=V.gruppen[S.ovG]){const g_=S.ovG++,L=O.filter(o=>o.ovg===g_&&!o.gone&&!o.due&&o.x+o.w/2>S.x+30).sort((a,b)=>a.x-b.x);L.forEach((o,i)=>S.ovZug.push({x:o.x+o.w/2,y:oMitte(o),o,t:time+i*V.folge,n:i,gruppe:g_,tot:L.length}))}
+  while(S.ovZug.length&&time>=S.ovZug[0].t){const z=S.ovZug.shift(),v=z.n&&S.ovL?S.ovL:{x:S.x+20,y:S.y+48};z.y=oMitte(z.o);S.ovL=z;if(z.o.gone)continue;melde(typeof fxOvTreffer==='function'?fxOvTreffer:(a,b,c,x,y)=>melde(typeof fxKraftSchuss==='function'&&fxKraftSchuss,x,y,z.o),S.ovArt,v.x,v.y,z.x,z.y,z.n,z.gruppe,z.tot);treffe(z.o,.03)}}
+function overFrei(){const a=S.x+overRest(),b=a+base()*(CFG.over.frei[S.raum]-.1),sicht=S.x+VW*.8;let weg=false;for(const o of O){if(o.gone||o.due||o.x+o.w<a-60||o.x>b||o.k==='glied')continue;if(o.x>sicht){o.gone=weg=true;o.still=o.gz=1;o.t=-9}else if(!harmlos(o)&&S.over<.35)treffe(o,.02+Math.max(0,o.x-S.x)/6000)}if(weg)O=O.filter(o=>!(o.still&&o.t===-9))}
 function kraft_(dt){
-  if(S.over>0){S.over-=dt;S.overF-=dt;if(S.overF<=0){S.overF=CFG.over.feuer;const z=zielListe(60,VW*.62)[0];if(z)kraftSchuss(z)}overFrei();if(S.over<=0){S.over=0;S.inv=Math.max(S.inv,CFG.over.schutz);melde(typeof fxOverdrive==='function'&&fxOverdrive,false);kettenEnde('voll')}}
+  if(S.over>0){S.over-=dt;ov_(dt);if((S.ovN=(S.ovN||0)+1)%6===0)overFrei();if(S.over<=0){S.over=0;S.ovZug=[];for(const o of O)if(o.ovg!==undefined&&!o.gone&&!o.due)treffe(o,.01);S.ovArt=null;S.inv=Math.max(S.inv,CFG.over.schutz);melde(typeof fxOverdrive==='function'&&fxOverdrive,false);kettenEnde('voll')}}
   const K=S.kraft;if(!K)return;const t=K.t+=dt;S.zwang=Math.max(0,K.T-t);
   const Z_=K.ziele,wo=o=>({o,x:o.x+o.w/2,y:oMitte(o)});
   // Sternensalve: gezielte Lichtsplitter von der Bahn aus, einer je Ziel
@@ -2231,17 +2256,19 @@ function sternAus(){if(S.stern){S.nach=Math.max(0,S.stern.f-1)*base();S.stern=nu
 function kick_out(p){const y0=Math.max(-PD,S.y),V=Math.sqrt(2*2900*(170-y0)),T=(V-Math.sqrt(Math.max(0,V*V-2*2900*(40-y0))))/2900;S.y=y0;S.vy=V;S.ride={m:'raus',u:0,vx:Math.max(0,p.x+p.w-30-S.x)/T};S.inv=Math.max(S.inv,T+.6)}
 /* Getroffen: nur das aktive Herz bricht. Die nächste intakte Karte in sichtbarer Reihenfolge übernimmt und reißt ihn auf ihre Höhe: das ist die Rettung. Alle weg = Ende an Ort und Stelle */
 function hit(why='',o_=null){if(S.reise||S.fast)return;trefferNotiz(why,o_);const i=S.cur,j=nextOf(i),t=C[i].t;C[i].out=true;C[i].used=false;C[i].neu=time;S.grund=why;melde(typeof uiVerlust==='function'&&uiVerlust,i);
-  S.salto=null;sternAus();if(S.mess)messEnde();S.kraft=null;S.zwang=0;S.fen=null;ereignis('treffer',{grund:why,art:t});kettenEnde('treffer');S.wehT=1;S.mut=S.zug=0;
+  S.salto=null;sternAus();if(S.mess)messEnde();S.kraft=null;S.zwang=0;S.fen=null;ereignis('treffer',{grund:why,art:t});kettenEnde('treffer');S.wehT=1;S.mut=S.zug=0;S.ovArt=null;S.ovZug=[];
   S.boost=0;S.mom=0;S.die=null;S.star=null;S.pu=null;S.nach=0;S.next=null;S.buf=0;
   if(typeof fxVerlust==='function')fxVerlust(t,S.x,S.y,j<0);else fxCrash(t,S.x,S.y,j<0?'ende':why);
   if(j<0){ereignis('lauf',{m:met()});st='dead';S.dead=0;S.held=false;S.ride=null;S.spin=0;S.sturz=1;S.vy=S.raum===0&&S.y>=0?640:S.raum===1?300:0;S.gr=false;return}
-  /* Der alte Finger zählt nicht mehr: Halten und Tippen gelten erst wieder, wenn er neu drückt */S.held=false;S.neuAb=time+CFG.frisch;stop=calm?0:.07;frisch(j);C[j].ch=1;C[j].used=false;S.sq=.6;S.hart=undefined;reise(C[j].t,false,true);ereignis('rettung',{zu:C[j].t,karte:j});if(S.letztes)chanceAn(i);
+  /* Der alte Finger zählt nicht mehr: Halten und Tippen gelten erst wieder, wenn er neu drückt */S.held=false;S.neuAb=time+CFG.frisch;stop=calm?0:.07;torAuf('treffer');frisch(j);C[j].ch=1;C[j].used=false;S.sq=.6;S.hart=undefined;reise(C[j].t,false,true);ereignis('rettung',{zu:C[j].t,karte:j});if(S.letztes)chanceAn(i);
   if(st==='play'){uiSag();intro()}}
 /* Nach Ankunft und Kombo gilt ein noch gedrückter Finger weiter */
 function ankunft(){S.ht=0;if(S.raum===1&&S.held)S.stossT=9}
 /* Karte angetippt. Erholt sie sich noch oder läuft gerade eine Fahrt, gilt der Tipp noch ganz kurz. Mit dem letzten Gadget geht kein Wechsel */
 function tap(i){if(st!=='play')return;notiz('karte '+(i+1));const c=C[i];if(!c||c.out)return;const nein=()=>{shake[i]=1;tone(150,.08,.07,120,'square')};
   if(i===S.cur||S.letztes)return nein();const M_=CFG.merken,R=S.reise;
+  // Im Overdrive gilt das gewählte Gadget bis zum Ende, ein Tipp kurz vorher wird gemerkt
+  if(S.over>0){if(S.over<M_)S.next={i,bis:time+S.over+.05};return}
   if(S.zwang>0){if(S.zwang<M_)S.next={i,bis:time+S.zwang+.05};return}
   if(R||S.ride||!frei(c)){if(R||S.ride||(1-c.ch)*(c.lad||CFG.laden)<=M_)S.next={i,bis:time+M_+(R?R.T-R.t:0)};else nein();return}
   tapped=true;burst(i)}
@@ -2251,6 +2278,8 @@ const RAD_=Math.PI/180,PD=150,pitOf=x=>S.raum?undefined:O.find(o=>o.k==='pit'&&x
 const schiessbar=o=>!harmlos(o)&&!o.torp&&(typeof zerstoerbar==='function'?zerstoerbar(o):o.k==='mine'||LOW.includes(o.k));
 /* Höchster fester Boden unter ihm: Gerüst oder Straße. null = offener Abgrund */
 const boden=()=>{let b=pitOf(S.x)?null:0;for(const o of O)if(o.k==='plat'&&S.x>o.x-14&&S.x<o.x+o.w+10&&o.y<=S.y+8&&(b===null||o.y>b))b=o.y;return b};
+/* Dachkante in Reichweite? Nur Dächer mit fester Front, im Steigen nur, wenn er sonst anstieße */
+function griffAn(){const G_=CFG.griff;if(S.salto&&!S.salto.schuss)return false;for(const o of O)if(o.k==='plat'&&!o.gone&&S.y<o.y&&S.y>=o.y-G_.tief&&(S.vy<120||S.y<o.y-13)&&S.x+15>=o.x&&S.x<o.x+G_.bis&&O.some(q=>(q.k==='wand'||q.k==='klappe'||q.k==='presse')&&!q.gone&&Math.abs(q.x-o.x)<12)){S.griff={t:0,y0:S.y,y1:o.y,x:o.x};melde(typeof fxGriff==='function'&&fxGriff,o.x,o.y);ereignis('griff');return true}return false}
 /* ---------- Rückstoßschuss (Kapitel 03). S.salto={t,T,schuss,kurz,treffer} ab dem zweiten Tipp. Bis T wird das Fallen abgefangen, dann feuert er EINMAL: Schuss, Ton, Treffer, Impuls im selben Schritt ---------- */
 function saltoAn(){const Q=CFG.salto,b=boden(),h=b===null?1e9:S.y-b-6,v=-S.vy;let T=Q.schuss;if(v>0&&h<v/Q.fang)T=Math.min(T,-Math.log(1-Math.max(0,h)*Q.fang/v)/Q.fang*.9);T=Math.max(Q.min,T);
   S.salto={t:0,T,schuss:false,kurz:T/Q.schuss,treffer:0};S.dj=false;S.buf=0;S.air=0;S.sq=.3;S.hoch=true;S.dopp=0;lo_ton('einrollen')}
@@ -2269,20 +2298,25 @@ function handstoss(k){const m=S.mut&&labor('risiko')?S.mut:0;S.hand=1-S.hand;S.f
 function lo_winkel(){const B=CFG.bohr,v=Math.max(200,base());return cl(Math.atan(B.steig*Math.pow(v/480,B.hoch)/v)/RAD_,...B.grad)}
 function bohr_(dt){const B=CFG.bohr,U=CFG.unten,K=S.kraft,W=lo_winkel();S.gr=true;
   if(B.alt){const z=S.held?540:-430;S.vy+=(z-S.vy)*(1-Math.exp(-dt*6.5));S.y+=S.vy*dt;const l=lokal();if(l<U.u||l>U.o){S.y=RAUM[2].u+cl(l,U.u,U.o);S.vy=0}S.bw=Math.atan2(S.vy,S.vx)/RAD_;return} // alte Steuerung, nur zum Vergleich
-  if(S.buf>0&&!S.zwang){S.buf=0;S.bd=-S.bd;if(S.flug)S.flug.vorm=S.bd;S.ruhT=0;S.sq=.25;lo_ton('umlenken',.6);melde(typeof fxUmlenken==='function'&&fxUmlenken,S.bd)}
+  if(S.buf>0&&!S.zwang){S.buf=0;S.bd=-S.bd;if(S.flug){S.flug.vorm=S.bd;flug_ruck()}S.ruhT=0;S.sq=.25;lo_ton('umlenken',.6);melde(typeof fxUmlenken==='function'&&fxUmlenken,S.bd)}
   if(S.flug||!K&&S.stoff==='luft'&&(S.bd>0||lokal()>CFG.unten.u+3)&&lo_stoff(S.x-6,S.y+22)==='luft'){flug_(dt);return}
   S.bz=K?(K.id==='0-2'?0:K.t>K.T-.45?-6:-32):S.bd*W*(S.ruhT>0?.35:1);let l=lokal();
   // An Decke und Sohle führt er sich selbst flach weiter, bis der Spieler umlenkt
   let z=S.bz;const m=S.vx*Math.tan(z*RAD_),g_=z>0?Math.max(0,U.o-l)*B.weich:-Math.max(0,l-U.u)*B.weich;S.flach=Math.abs(m)>Math.abs(g_)+1;if(S.flach)z=Math.atan(g_/S.vx)/RAD_;
   S.bw+=(z-S.bw)*(1-Math.exp(-dt*(S.flach?22:B.schwenk)));S.vy=S.vx*Math.tan(S.bw*RAD_);if(S.greif){const G_=S.greif,u=(G_.t+=dt)/B.flug.greif;if(u>=1)S.greif=null;else S.vy=lerp(G_.vy,S.vy,ss(u))}S.y+=S.vy*dt;l=lokal();if(l<U.u){S.y=RAUM[2].u+U.u;S.bw=Math.max(0,S.bw)}else if(l>U.o){S.y=RAUM[2].u+U.o;S.bw=Math.min(0,S.bw)}}
-/* ---------- Freiflug im hohlen Raum. S.flug={t,vorm,vy0}: Schwung und Austrittswinkel ergeben einen Bogen, der Tipp ändert ihn nicht, sondern merkt die Bohrrichtung für den Wiedereintritt vor (vorm = 1 hoch, -1 runter, 0 = keine neue).
+/* ---------- Freiflug im hohlen Raum. S.flug={t,vorm,vy0}: Schwung und Austrittswinkel ergeben einen Bogen, der erste Tipp gibt einen einmaligen Ruck (flug_ruck), jeder Tipp merkt die Bohrrichtung für den Wiedereintritt vor (vorm = 1 hoch, -1 runter, 0 = keine neue).
    S.bw (Haltung) dreht sofort dorthin. Eintritt, sobald die Spitze Stoff berührt: S.greif = kurzer Übergang vom Flug in den neuen Winkel.
    Meldungen: fxAustritt(x,y,vy) an der Kante, fxEintritt(x,y,stoff,wucht 0..1) ---------- */
+/* Der erste Tipp eines Flugs wirft das Gewicht herum: ein einziger, begrenzter Ruck in die neue Richtung. Jeder weitere Tipp dreht nur noch die Haltung */
+function flug_ruck(){const F=S.flug,Q=CFG.bohr.flug;if(F.ruck)return;F.ruck=1;const R_=Q.ruck;S.vy=S.bd>0?Math.max(S.vy,Math.min(0,S.vy*.35))+R_:Math.min(S.vy,Math.max(0,S.vy*.35))-R_*.7}
 function flug_(dt){const Q=CFG.bohr.flug,U=CFG.unten,W=lo_winkel();if(!S.flug){/* Von der Sohle stößt er sich ab, statt an ihr zu kleben */if(lokal()<U.u+12&&S.bd>0)S.vy=Math.max(S.vy,S.vx*Math.tan(W*RAD_)*Q.absprung);S.flug={t:0,vorm:0,vy0:S.vy};S.greif=null;S.gr=false;melde(typeof fxAustritt==='function'&&fxAustritt,S.x+60,S.y+22,S.vy)}
-  const F=S.flug;F.t+=dt;S.gr=false;S.flach=false;S.vy=Math.max(-Q.sturz,S.vy-Q.g*dt);S.y+=S.vy*dt;let l=lokal(),aus=S.stoff!=='luft';
+  const F=S.flug;F.t+=dt;S.gr=false;S.flach=false;S.vy=Math.max(-Q.sturz,S.vy-Q.g*dt);
+  // Heiße Luft über der Lava trägt, wie der Luftstrom am Himmel: je tiefer, desto stärker. Wer steil von ganz unten hineinstürzt, verbrennt trotzdem
+  {const h=lokal(),A_=Q.auftrieb;if(h<A_[0]&&O.some(o=>o.k==='lava'&&S.x>o.x-20&&S.x<o.x+o.w+20)){const k=1-h/A_[0];S.vy+=A_[1]*k*dt;if(S.vy<0)S.vy*=Math.exp(-dt*A_[2]*k)}}
+  S.y+=S.vy*dt;let l=lokal(),aus=S.stoff!=='luft';
   if(l<=U.u&&S.vy<0){S.y=RAUM[2].u+U.u;F.vy=S.vy;S.vy=0;aus=true}else if(l>U.o){S.y=RAUM[2].u+U.o;S.vy=Math.min(0,S.vy)}
   S.bz=F.vorm?F.vorm*W:cl(Math.atan2(S.vy,S.vx)/RAD_,-40,30);S.bw+=(S.bz-S.bw)*(1-Math.exp(-dt*Q.dreh));
-  if(aus){S.flug=null;S.gr=true;S.greif={t:0,vy:S.vy};if(!F.vorm&&l>U.u)S.bd=S.vy>0?1:-1;melde(typeof fxEintritt==='function'&&fxEintritt,S.x+60,S.y+22,S.stoff,cl(Math.abs(F.vy??S.vy)/Q.sturz,.2,1))}}
+  if(aus){S.flug=null;S.gr=true;S.greif={t:0,vy:S.vy};/* Er bohrt in der Richtung weiter, die zuletzt getippt war: genau das zeigt auch der Knopf */melde(typeof fxEintritt==='function'&&fxEintritt,S.x+60,S.y+22,S.stoff,cl(Math.abs(F.vy??S.vy)/Q.sturz,.2,1))}}
 /* Stoff an der Spitze: nur Berührung macht Ton und Staub */
 function stoff_(dt){if((S.stoffT-=dt)>0)return;S.stoffT=1/60;const bo=C[S.cur].t===2&&(!S.reise||S.y<0)&&!S.stern;let s='luft',x=S.x,y=S.y+22;if(bo){const a=S.bw*RAD_;x+=Math.cos(a)*78;y+=Math.sin(a)*78;s=lo_stoff(x,y)}if(s!==S.stoff){S.stoff=s;melde(typeof fxKontakt==='function'&&fxKontakt,s,x,y,s!=='luft')}}
 /* Münzen: jede genau einmal, entlang des ganzen Weges */
@@ -2298,19 +2332,19 @@ function step(dt){time+=dt;S.anim+=dt;sehen_();if(S.star&&(S.star.t+=dt)>=S.star
   if((zw||S.pu||S.over>0)&&S.y>=0)S.skim=true;else if(!pitE)S.skim=false;const pit=S.skim&&S.y>=-2?undefined:pitE;
   S.boost*=Math.exp(-dt/5);S.inv=Math.max(0,S.inv-dt);S.sq=Math.max(0,S.sq-dt*4);S.spin=Math.max(0,S.spin-dt);S.ruhT=Math.max(0,S.ruhT-dt);S.stossT+=dt;
   /* Tempo: Grundtempo + Schub + Kombo. Alles läuft durch vx, also stimmt die Strecke bei jeder Bildrate */
-  const b0=base();let vx=b0*S.moT+S.boost+S.zug;
+  const b0=base();let vx=S.over>0?b0*S.moT:b0*S.moT+S.boost+S.zug;
   if(E){E.f=sternTempo(E,E.t);vx=b0*E.f}
   else{if(K&&K.t<.25)vx*=K.t<.05?.12:.75;
     if(S.pu){const p=S.pu;if(p.wart>0)p.wart-=dt;else{p.u+=dt/p.T;const f=p.u<1?p.f(p.u):0;vx+=p.peak*f;p.ist+=p.peak*f*dt;if(p.u>=1)S.pu=null}}
-    /* Mut und Tiefe schieben nur so weit, dass auch dann noch genug Vorausblick bleibt */if(!K&&!S.over&&!S.pu)vx=Math.min(vx,Math.max(b0*S.moT,sichtRuhe()/CFG.sicht.stoss));
+    /* Mut und Tiefe schieben nur so weit, dass auch dann noch genug Vorausblick bleibt */if(!K&&!S.over&&!S.pu&&labor('tempo'))vx=Math.min(vx,Math.max(b0*S.moT,sichtRuhe()/CFG.sicht.stoss));
     if(S.nach){S.nach*=Math.exp(-dt*7);if(S.nach<6)S.nach=0;vx+=S.nach}}
   if(R&&R.m==='raus')vx=R.vx;
   // In der Grube: an der Wand ist Schluss
   else if(!R&&!S.reise&&pit&&S.y<-10){const lim=pit.x+pit.w-28;if(S.x+vx*dt>lim){vx=Math.max(0,lim-S.x)/dt;if(!S.wall){S.wall=true;S.vy*=.4;fxStaub(S.x+20,S.y+25,.5);tone(150,.12,.2,60,'square')}}}
   S.vx=vx;S.x+=vx*dt;S.fast=!!S.reise||zw||!!R||S.inv>0||S.over>0;
   /* Kamera: zurück und Vorziehen. S.weit 0..1, S.vor 0..1 */
-  {const w=E?ss(cl((E.t-.08)/.08,0,1))*(1-ss(cl((E.t-E.finEnde+.05)/.3,0,1))):K?ss(cl((K.t-.15)/.1,0,1))*(1-ss(cl((K.t-K.T+.45)/.45,0,1))):S.over>0?Math.min(1,S.over/.4)*.6:S.moT>1.001?CFG.sicht.weit/KA.weit*cl((S.moT-1)/Math.max(.01,(CFG.schwung.tempo[4]-1)*moKraft()),0,1):0;S.weit+=(w-S.weit)*(1-Math.exp(-dt*(w>S.weit?K||E||S.over>0?40:4:7)));
-   const v=E?(E.t>.16&&E.t<E.finEnde-.06?1:0):K&&K.t>.25&&K.t<K.T-.5?.4:S.over>0?.35:0;S.vor+=(v-S.vor)*(1-Math.exp(-dt*(v>S.vor?6.5:3)));if(!v&&S.vor<.002)S.vor=0}
+  {const w=E?ss(cl((E.t-.08)/.08,0,1))*(1-ss(cl((E.t-E.finEnde+.05)/.3,0,1))):K?ss(cl((K.t-.15)/.1,0,1))*(1-ss(cl((K.t-K.T+.45)/.45,0,1))):S.over>0?ovBild(1):S.moT>1.001?CFG.sicht.weit/KA.weit*cl((S.moT-1)/Math.max(.01,(CFG.schwung.tempo[4]-1)*moKraft()),0,1):0;S.weit+=(w-S.weit)*(1-Math.exp(-dt*(w>S.weit?K||E||S.over>0?40:4:7)));
+   const v=E?(E.t>.16&&E.t<E.finEnde-.06?1:0):K&&K.t>.25&&K.t<K.T-.5?.4:S.over>0?ovBild(2):0;S.vor+=(v-S.vor)*(1-Math.exp(-dt*(v>S.vor?6.5:3)));if(!v&&S.vor<.002)S.vor=0}
   laden(dt);messen(dt);S.mom=Math.max(0,S.mom-.5*dt);S.gut=S.fen?1:0;S.schub=Math.max(0,S.schub-dt);bezirk_();
   if(!R&&(!S.reise||zw))S.buf=Math.max(0,S.buf-dt);if(S.held)S.ht+=dt;const y0=S.y;
   if(E){stern_(dt);if(E.t>=E.T||!S.kraft)sternAus()}
@@ -2324,6 +2358,8 @@ function step(dt){time+=dt;S.anim+=dt;sehen_();if(S.star&&(S.star.t+=dt)>=S.star
   // Kreuzfeuer: eine Hand hält ihn mit kurzen Stößen, er gleitet auf sicheren Boden
   else if(t===0&&K&&K.id==='1-0'){const a=.53,e=K.T-.08,u=cl((K.t-a)/(e-a),0,1),z=lerp(250,0,u*u*(1.6-.6*u));K.st??=0;if(K.st<3&&K.t>.6+K.st*.2){K.st++;S.hand=0;S.form=(S.form+1)%4;S.stossT=0;melde(typeof fxHandstoss==='function'&&fxHandstoss,0,S.form,false)}S.vy=(z-S.y)/dt;S.y=Math.max(0,z);if(u>=1&&!S.gr){S.vy=0;S.y=S.fl=0;S.gr=true;S.dj=true;fxLandung(S.x,3,.4)}}
   // Straße: Sprung, dann einmal der Kopfüber-Rückstoßschuss. Oben ist er einen Moment lang leicht
+  // Knapp unter der Dachkante: Er packt sie und zieht sich hoch, statt an ein paar Pixeln zu scheitern
+  else if(t===0&&!zw&&(S.griff||!S.gr&&griffAn())){const Q=S.griff;S.inv=Math.max(S.inv,.08);Q.t+=dt;const u=Math.min(1,Q.t/CFG.griff.T);S.y=lerp(Q.y0,Q.y1,ss(u));S.vy=0;if(u>=1){S.griff=null;S.y=S.fl=Q.y1;S.gr=S.dj=true;S.hoch=S.wall=false;S.spin=0;S.salto=null;S.luftN=0;S.sq=.12;fxLandung(S.x,Q.y1+3,.15)}}
   else if(t===0){const Q=CFG.salto,s=S.salto,tipp=S.buf>0&&!zw;
     if(S.gr){S.vy=0;S.air=0;S.y=S.fl;if(S.fl>0?!O.some(o=>o.k==='plat'&&o.y===S.fl&&S.x>o.x-14&&S.x<o.x+o.w+10):pit){S.gr=false;S.co=CFG.coyote}}
     S.co=Math.max(0,(S.co||0)-dt);
@@ -2383,6 +2419,80 @@ function breakIt(o,durch){if(o.gone||o.k==='plat'||o.k==='feder'||o.k==='lava'||
   if(time-lastTone>.045){S.ser=time-lastTone<.6?Math.min(14,S.ser+1):0;lastTone=time;}}
 
 
+/* ---------- KETTENTOR (Runde 7, Stufe B) ----------
+   An ausgewählten Bezirkswechseln rasten zwei Schienen oben und unten ein und fahren mit, die Stadt läuft weiter. Zwei Aufgaben: Klacken und schraffierte Fläche zeigen fest, wo gleich der Riegel steht,
+   1,2 s später fährt er ein. Zwischen beiden löst sich ein Kettenglied (mit nur einem Gadget eine große Mutter). Perfekter Wechsel oder Overdrive zerlegen das Tor, ein Treffer öffnet es.
+   S.tor = {raum,ph:'ein'|'warn'|'zu'|'glied'|'warn2'|'zu2'|'offen',t,n,b,z,a,br}. n = Nummer der Aufgabe 0|1, z = [[y0,y1,art],…] Gefahrenflächen über der Unterkante des Raums, a = 0..1 wie weit der Riegel steht, br = zerlegt.
+   Der Riegel steht immer im selben Bereich um den Helden: KT_X Einheiten links und rechts */
+const KT_T={ein:.75,warn:1.2,zu:.62,glied:1,warn2:1.2,zu2:.62,offen:.95},KT_X=[-190,430],KT_AB=500,KT_WEIT=500,KT_VOR=6.9,KT_SCH=[[-16,572],[-10,566],[-6,574]];
+const kt_zonen=(r,m)=>{const s=cl((m-600)/1200,0,1),um=S.y-GE_RA[r].u<270; /* der erste Riegel kommt von der Seite, auf der er gerade ist: Er muss sich bewegen */if(r===0)return[[0,46,'kette'],[lerp(150,132,s),600,'oben']];
+  // Luft und Erde: die erste Lücke ist groß, die zweite liegt auf der anderen Seite und ist etwas enger
+  const u=r===1?[[-60,lerp(200,225,s),'unten'],[lerp(300,270,s),700,'oben']]:[[-60,lerp(215,240,s),'unten'],[lerp(290,265,s),700,'oben']],o=r===1?[[lerp(330,305,s),700,'oben'],[-60,lerp(225,255,s),'unten']]:[[lerp(310,285,s),700,'oben'],[-60,lerp(235,265,s),'unten']];return um?u:o};
+/* Welche Grenze bekommt ein Tor? Ab 500 M, mindestens 500 M Abstand */
+const kt_grenze=B=>B/60>=KT_AB&&(!ge_re.torB||B-ge_re.torB>=KT_WEIT*60);
+/* Der Regisseur fragt: Soll ab x freie Bahn für ein Tor bleiben? Gibt zurück, wo es danach weitergeht, sonst 0 */
+function kt_plan(x,v){const R=ge_re,B=be_vor(x);if(R.tor===B||ge_fest||!kt_grenze(B)||S.over>0||S.stufe===5||KT_AUS[ge_raum])return 0;const d=B-x;if(d>v*(KT_VOR+2.2)||d<v*(KT_VOR-.6))return 0;R.tor=B;R.torX=Math.max(x+v*.25,B-v*KT_VOR);const c=G.length,h=[34,300,290][ge_raum];if(R.torX-x>v*1.1){R.mz=0;ge_weg(ge_kurve(x+v*.2,R.torX-v*.1,()=>h),3)}
+  // Hinter dem Tor führt eine Mutternlinie in den neuen Bezirk. Mit nur einem Gadget gibt es kein Wechselfenster, das Tor ist kürzer und die Strecke geht früher weiter
+  const allein=ge_allein(),e=B+v*(allein?.2:.9);R.mz=0;ge_weg(ge_kurve(e,e+v*.8,()=>h),5);for(let i=c;i<G.length;i++)G[i].y+=GE_RA[ge_raum].u;return B+v*(allein?1.3:2.6)}
+const KT_AUS=[0,0,0]; // 1 = in diesem Raum kein Tor
+const kt_ton=(n,v=1)=>{ge_ton(n,v)||(n==='tor_klack'?tone(300,.07,.14,150,'square'):n==='tor_zu'?tone(70,.3,.26,34):n==='tor_ein'?tone(120,.5,.12,60,'sawtooth'):n==='tor_offen'?tone(330,.5,.1,660,'triangle'):tone(90,.4,.3,30,'square'))};
+function kt_start(){const R=ge_re,m=S.x/60;S.tor={raum:S.raum,ph:'ein',t:0,n:0,b:R.tor,z:kt_zonen(S.raum,m),a:0,br:0,gl:null,w:R.torB?1.2:1.5};R.torB=R.tor;R.torX=0;kt_ton('tor_ein');ereignis('tor',{raum:S.raum})}
+function kt_ph(T,p){T.ph=p;T.t=0;if(p==='warn')T.z=kt_zonen(T.raum,S.x/60);if(p==='warn'||p==='warn2'){T.n=p==='warn'?0:1;T.a=0;kt_ton('tor_klack')}if(p==='zu'||p==='zu2')kt_ton('tor_zu');
+  if(p==='glied'){const x=S.x+S.vx*.95,y=GE_RA[T.raum].u+[150,290,275][T.raum];if(ge_allein())G.push({x:x+30,y,gross:1,wert:5,sch:1});else{T.gl=put('glied',x,60,{y,p:0,vp:1,y0:y-34,y1:y+34,tor:1});O.sort((a,b)=>a.x-b.x)}const z=T.z[0];fx_funken(S.x+KT_X[1]-40,GE_RA[T.raum].u+(z[2]==='oben'?z[0]:z[1]),10,620,2,S.vx*.9)}
+  if(p==='offen'&&!T.br){kt_ton('tor_offen');beben(.28);const U=GE_RA[T.raum].u;for(const x of[KT_X[0]-30,KT_X[1]+30])for(const y of KT_SCH[T.raum]){fx_funken(S.x+x,U+y*.9,7,700,2,S.vx);fx_truemmer(S.x+x,U+y*.9,3,480,'metall',S.vx*.9,1,1.3)}if(!T.grund)ereignis('tor_offen',{heil:1})}}
+/* Wird von der Logik gerufen: 'treffer' öffnet, 'kombo' und 'over' zerlegen */
+function torOffen(grund){const T=S.tor;if(!T||T.ph==='offen')return;T.grund=grund;T.br=grund==='kombo'||grund==='over'?1:0;if(T.gl&&!T.gl.gone){T.gl.gone=true;T.gl.gz=1;T.gl.still=1}
+  if(T.br){kt_ton('tor_bruch');const U=GE_RA[T.raum].u,z=T.z[T.n===0&&T.ph!=='glied'?0:1],y=U+(z[2]==='oben'?500:z[2]==='kette'?20:60);for(const[a,b]of[[60,KT_SCH[T.raum][1]],[330,KT_SCH[T.raum][1]],[600,KT_SCH[T.raum][1]],[60,KT_SCH[T.raum][0]],[330,KT_SCH[T.raum][0]],[600,KT_SCH[T.raum][0]]])if(typeof fxTorBruch==='function')fxTorBruch(S.x+a,U+b,C[S.cur].t);else{fx_funken(S.x+a,U+b,5,760,2,S.vx);fx_truemmer(S.x+a,U+b,3,520,'metall',S.vx*.8,1,1.3)}if(typeof fxTorBruch==='function')fxTorBruch(S.x+230,y,C[S.cur].t);beben(.25);ereignis('tor_offen',{grund})}
+  T.ph='offen';T.t=0;if(!T.br)kt_ton('tor_offen')}
+/* Beim ersten Tor des Laufs ist jede Vorwarnung 1,5 s lang, danach 1,2 s, die zweite Aufgabe in Luft und Erde bleibt bei 1,5 s: Von der falschen Seite her braucht er dort länger */
+const kt_dauer=T=>T.ph==='warn'?T.w:T.ph==='warn2'?(T.raum?1.5:T.w):KT_T[T.ph];
+/* Ein Schritt. true = getroffen */
+function kt_schritt(dt){const R=ge_re,T=S.tor;if(!T){if(!R||!R.torX||S.x<R.torX)return false;if(ge_raum===S.raum&&(typeof torFrei==='function'?torFrei():!S.fen&&!S.reise&&!S.over)){kt_start();return false}
+    // Er ist gerade anders beschäftigt: kein Tor, die Strecke füllt sich wieder
+    if(S.x>R.torX+S.vx*.9){R.torX=0;lastX=Math.min(lastX,Math.max(S.x+S.vx*1.9,S.x+ge_rand()+60))}return false}
+  T.t+=dt;const D=kt_dauer(T);if(T.ph==='offen'){if(T.t>=D)S.tor=null;return false}if(S.raum!==T.raum||S.reise){torOffen('wechsel');return false}
+  if(T.ph==='zu'||T.ph==='zu2'){const z=T.z[T.n],ke=z[2]==='kette';T.a=ke?ss(cl(T.t/.08,0,1))*(1-ss(cl((T.t-.15)/.16,0,1))):ss(cl(T.t/.13,0,1))*(1-ss(cl((T.t-(D-.2))/.2,0,1)));const U=GE_RA[T.raum].u,H=KT_SCH[T.raum],y0=z[2]==='oben'?lerp(H[1],z[0],T.a)+8:z[0],y1=z[2]==='unten'?lerp(H[0],z[1],T.a)-10:z[2]==='kette'?(T.a>.5?z[1]-12:-99):z[1];
+    if(!ge_kraft()&&T.a>.35&&ge_kasten(S.x+KT_X[0],S.x+KT_X[1],U+y0,U+y1)<=0){hit('riegel');return true}}
+  if(T.t>=D){if(T.ph==='glied'&&(S.fen||T.gl&&!T.gl.gone&&T.gl.x+60>S.x-40))return false;kt_ph(T,{ein:'warn',warn:'zu',zu:'glied',glied:'warn2',warn2:'zu2',zu2:'offen'}[T.ph])}return false}
+/* ---------- Bild: Schienen, Riegel, schraffierte Warnfläche ---------- */
+function kt_schraffur(x,y,w,h,al){if(h<2)return;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.globalAlpha=.2*al;g.fillStyle='#ff2a18';g.fillRect(x,y,w,h);g.globalAlpha=.5*al;g.fillStyle='#f2452b';const q=46*Z;g.beginPath();for(let a=x-h-q;a<x+w+q;a+=q){g.moveTo(a,y+h);g.lineTo(a+q*.42,y+h);g.lineTo(a+q*.42+h,y);g.lineTo(a+h,y)}g.fill();g.globalAlpha=al;g.lineWidth=5*Z;g.strokeStyle='#1a0d16';g.strokeRect(x,y,w,h);g.lineWidth=2.6*Z;g.strokeStyle='#ff8a70';g.strokeRect(x,y,w,h);g.restore();g.globalAlpha=1}
+/* Anzeige oben (Meter, Münzen, Pause) bleibt frei: Die obere Schiene hängt darunter. Rückgabe: ihre Innenkante über der Unterkante des Raums */
+const KT_HUD=56,kt_oben=U=>Math.min(KT_SCH[S.tor.raum][1],(Y(U)-SR.t-KT_HUD-78*Z)/Z);
+const kt_teil=(k,x,y,z,sx=1,sy=sx,a=0,ry=0)=>{if(DREI.an)d3_ding(k,x,y,z*Z,sx*Z,sy*Z,Z*Math.min(sx,sy),a,ry)};
+function kt_malen(){const T=S.tor;if(!T)return;const br=!!T.br;if(br&&T.t>.05)return;
+  const U=GE_RA[T.raum].u,ru=KT_SCH[T.raum][0],ro=kt_oben(U),ein=T.ph==='ein',off=T.ph==='offen',u1=ein?cl(T.t/.5,0,1):1,e=ein?u1*u1*(2.7*u1-1.7)+(1-u1)*0:off?1-ss(cl((T.t-.1)/.75,0,1)):1,ruck=ein&&T.t>.5&&!calm?Math.sin(T.t*70)*5*Math.exp(-(T.t-.5)*13):0,d=(1-Math.max(0,e))*330+ruck,z=T.z[T.n],warn=T.ph==='warn'||T.ph==='warn2',zu=T.ph==='zu'||T.ph==='zu2',ket=z[2]==='kette',xa=X(S.x+KT_X[0]),w=(KT_X[1]-KT_X[0])*Z,an=warn&&(calm||Math.sin(T.t*22)>-.2)||zu,xl=xa-30*Z-(off?d*1.6*Z:0),xr=xa+w+30*Z+(off?d*1.6*Z:0);
+  // Rastet ein: Funken und Schlag, einmal
+  if(ein&&T.t>=.5&&!T.ra){T.ra=1;beben(.3);for(const x of[KT_X[0]-30,KT_X[1]+30])for(const y of[ru,ro])fx_funken(S.x+x,U+y,6,620,2,S.vx)}
+  // Die Stadt tritt zurück
+  g.globalAlpha=(T.raum===2?.2:.26)*Math.max(0,Math.min(1,e));g.fillStyle='#070b18';g.fillRect(0,0,cw,ch);g.globalAlpha=1;
+  // Beim Öffnen fällt Licht durch den Spalt
+  if(off&&!calm){const q=Math.sin(Math.PI*cl(T.t/.5,0,1));we_schein('hell',xa+w/2,Y(U+(ru+ro)/2),w*.9,.5*q)}
+  if(warn){const y0=Math.max(z[0],ru+18),y1=Math.min(z[1],ro),h=(y1-y0)*Z,rest=kt_dauer(T)-T.t;kt_schraffur(xa,Y(U+y1),w,h,.8*ss(cl(T.t/.12,0,1)));
+    // Der Augenblick ist zu sehen: Zwei helle Kanten laufen von außen zusammen und treffen sich genau, wenn der Riegel kommt
+    const u=cl(T.t/kt_dauer(T),0,1);g.fillStyle='#fff0da';for(const s of[0,1])g.fillRect(s?xa+w-w/2*u-6*Z:xa+w/2*u,Y(U+y1),6*Z,h);if(rest<.22&&!calm){g.globalAlpha=.3*(1-rest/.22);g.fillRect(xa,Y(U+y1),w,h);g.globalAlpha=1}}
+  // Pfosten verbinden beide Schienen: Der Riegel läuft dazwischen
+  const hh=(ro-ru+20)*(ein?cl(e,0,1):1),np=Math.ceil(hh/200);for(const x of[xl,xr])for(let i=0;i<np;i++)kt_teil('ktpfosten',x,Y(U+ru-10-d+i*hh/np),-58,1,hh/np/200);
+  // Riegel an schweren Ketten. a = wie weit er steht; in Ruhe steckt er in seiner Schiene
+  let dreh=0;if(!ket&&!off&&!ein){const ob=z[2]==='oben',a=zu?T.a:warn?.05*ss(cl(T.t/.3,0,1)):0,zi=warn&&T.t>kt_dauer(T)-.45&&!calm?Math.sin(T.t*80)*3:0,yr=ob?ro+4:ru-6,sy=lerp(.52,1,ss(cl(a*2.2,0,1))),y=lerp(yr,ob?z[0]:z[1],a)+zi,n=3,l=w/n;dreh=a*220*(ob?1:-1);
+    if(a>.01||warn)for(let i=0;i<n;i++){const m=xa+l*(i+.5);if(!ob&&a>.1){const p=Y(U+y-120),q=Y(U+ru-40);if(q>p)ge_re_(m-30*Z,p,60*Z,q-p,'#5a6788',0,-34,44)}kt_teil('ktriegel',m,Y(U+y),-6,l/207/Z,sy,ob?0:180)}
+    // Vier Ketten: der obere Riegel hängt daran, den unteren ziehen sie an den Seiten hoch
+    const kx=ob?[.1,.36,.64,.9]:[.015,.985],y0=ob?y+128*sy:y-60,nn=Math.max(0,Math.ceil((ro+10-y0)/44));if(a>.02||warn)for(const q of kx)for(let i=0;i<nn;i++)kt_teil('ktglied',xa+w*q,Y(U+y0+18+i*44),ob?-20:-44,1,1,0,i%2?90:14);
+    if(zu)we_schein('rot',xa+w/2,Y(U+y),w*.5,.4)}
+  // Straße: eine schwere rote Kette schnellt auf Knöchelhöhe hoch
+  if(ket&&(warn||zu)){const a=zu?T.a:.12*ss(cl(T.t/.3,0,1))+.3*ss(cl((T.t-kt_dauer(T)+.35)/.35,0,1)),n=17,l=w/n;for(let i=0;i<n;i++){const y=lerp(-34,25,a)+(!calm&&(zu||T.t>kt_dauer(T)-.4)?Math.sin(T.t*46+i*.9)*(zu?7*(1-T.a*.6):4):0);if(i%2)ge_re_(xa+l*(i-.15),Y(U+y+13),l*1.3,26*Z,'#8d2a20',0,-4,12);else ge_re_(xa+l*(i-.15),Y(U+y+6),l*1.3,12*Z,'#f2452b',0,-4,30)}dreh=a*160;we_schein('rot',xa+w/2,Y(U+20),w*.5,.35)}
+  // Schienen über die ganze Breite, dahinter die Zahnräder
+  const ns=Math.ceil((cw+90*Z)/(300*Z)),lz=calm?0:time*40;for(const ob of[0,1]){const y=ob?ro+d:ru-d;for(let i=0;i<ns;i++)kt_teil('ktschiene',(i+.5)*300*Z-90*Z,Y(U+y),-14,1,1,ob?0:180);if(!DREI.an)ge_re_(-20,ob?Y(U+y)-76*Z:Y(U+y),cw+40,76*Z,'#272e44');
+    for(const s of[-1,1])kt_teil('ktrad',s<0?xl:xr,Y(U+y+(ob?22:-34)),44,ob?.84:1,ob?.84:1,(ein?T.t*260:lz+dreh)*s*(ob?1:-1));for(const x of[xa+w*.25,xa+w*.75])ge_lampe(x,Y(U+y+(ob?14:-14)),an&&(z[2]==='oben')===!!ob)}}
+
+/* ---------- Ziele für den Overdrive: drei Gruppen (i = 0|1|2) zwischen a und b, je Raum ein eigenes Bild. Alles zerstörbar, nichts davon steht nach dem Overdrive noch da ----------
+   Jede Gruppe hat eine Leserichtung nach vorn, damit die Trefferfolge wie eine Kettenreaktion aussieht: Straße = Stapel und Fässer, Luft = Minenketten, Erde = je eine Felsrippe quer durch den ganzen Tunnel mit Brocken davor */
+function ovZiele(raum,a,b,i){const n0=O.length,d=b-a,at=u=>a+d*u;if(raum===0){const L=[[['kiste',0],['kiste',.13],['fass',.36],['kiste',.62],['fass',.85]],[['fass',0],['mine',.24,210],['kiste',.46],['mine',.68,240],['fass',.88]],[['kiste',0],['mine',.2,190],['fass',.42],['mine',.64,280],['kiste',.86]]][i%3];for(const[k,u,y]of L)k==='mine'?mine(at(u),y,5):k==='fass'?ge_fass(at(u)):put('kiste',at(u),64,{h:64})}
+  else if(raum===1){const L=[[[0,150],[.24,230],[.48,310],[.72,390],[.95,450]],[[0,430],[.24,300],[.48,180],[.72,300],[.95,430]],[[0,300],[.24,410],[.48,190],[.72,410],[.95,250]]][i%3];for(const[u,y]of L)mine(at(u),y,6)}
+  else{const x=at(.62);for(let k=0;k<3;k++)put('wand',x,62,{yu:14+k*188,yo:196+k*188,ris:0,riss:1,un:1});const c=[.05],e=[[.3,400],[.3,130],[.3,300]][i%3];for(const[u,y]of[[c[0],[180,400,280][i%3]],e])put('fels',at(u),116,{c:y,q:58,riss:1,rot:u*300+i*70})}
+  ge_heben(n0,raum,G.length,ge_Z.length)}
+/* Für Bots: Was verlangt das Tor gerade? null = nichts. y = Fußhöhe über der Unterkante, die sicher ist, springen = jetzt über die Kette */
+function kt_ziel(){const T=S.tor;if(!T||T.ph==='offen'||T.ph==='ein')return null;if(T.ph==='glied'&&T.gl&&!T.gl.gone)return{y:T.gl.y-GE_RA[T.raum].u-40,springen:T.raum===0&&T.gl.x-S.x<S.vx*.3};const z=T.z[T.ph==='glied'?1:T.n];return{y:z[2]==='oben'?Math.max(40,z[0]-200):Math.min(CFG.himmel.o-40,z[1]+90),springen:z[2]==='kette'&&T.ph==='warn'&&T.t>T.w-.1}}
+
 /* BOT: spielt im Menü und zum Messen. Gehört Person 1 */
 /* ---------- Bot fürs Menü und zum Testen ----------
    plan: 'nie' wechselt nie freiwillig, 'hammer' tippt wahllos auf alle Karten, 'schwach' | 'mittel' | 'stark' spielen mit Absicht (alt: 'klug' = mittel, 'perfekt' = stark).
@@ -2406,12 +2516,14 @@ const vorG=()=>O.find(q=>q.k==='glied'&&!q.gone&&q.x>S.x&&q.x<S.x+S.vx*1.3);
 function runBot(){if(st!=='play'&&st!=='menu')return;const B=bot,t=C[S.cur].t;if(B.S!==S){B.S=S;B.r=B.tw=0;B.fF=B.o=null;bo_px=0}if(st==='play')bo_karte();if(S.zwang>0){if(S.held)letGo();return}if(S.reise||S.ride||C[S.cur].t!==t){if(S.held&&C[S.cur].t!==2)letGo();return}
   const v=S.vx,vor=O.filter(q=>!q.gone&&!q.due&&!['plat','feder','glied'].includes(q.k)&&q.x+q.w>S.x-30&&q.x<S.x+v*1.5&&!bo_patzer(q)).sort((a,b)=>a.x-b.x),o=vor[0],[k]=BO_P[B.plan]||[0];
   if(B.o!==o||B.c!==S.cur){B.o=o;B.c=S.cur;B.e=bo_n();{const K_=BO_K[B.plan];B.will=Math.random()<(K_&&(S.stufe||S.rettung&&!S.rettung.weg)?Math.max(k,K_[0]):k)}B.z=null;B.t=0}
+  // Kettentor: aus der schraffierten Fläche heraus, die Kette auf der Straße im letzten Augenblick überspringen
+  const T=S.tor,tz=T&&/^(warn|zu)/.test(T.ph)&&T.z?T.z[T.n]:null;if(tz&&t===0){if(S.held&&time>(B.r||0))letGo();if(tz[2]==='kette'&&T.ph==='warn'&&S.gr&&!S.held&&T.t>(T.w||1.2)-.15+B.e*.6){press();B.r=time+.21}return}
   if(t===0){if(S.held&&time>(B.r||0))letGo();const at=q=>(q.x-S.x)/v+B.e,go=l=>{press();B.r=time+l};
     if(!S.gr&&S.dj&&!S.held){const pw=vor.find(q=>q.k==='pit'&&S.x>q.x-30&&S.x<q.x+q.w),gl=v*CFG.salto.schuss,z=vor.find(q=>q.k!=='pit'&&schiessbar(q)&&q.x-S.x-gl<130&&q.x+q.w-S.x-gl>-50); // der Schuss fällt erst gl Einheiten später
       if(S.wall&&S.y<-20&&B.e<.1){go(.06);return}const zh=z?(z.k==='mine'?my_(z)+24:z.y1||z.h||60):0;const mi=z?(z.x+z.w/2-S.x-gl)/v+B.e:0;if(B.will&&z&&!S.fen&&S.vy<620&&S.y+S.vy*.12>zh-6&&(mi<=.012||S.vy<0&&S.y+S.vy*.1<zh+30)||!B.will&&z&&S.vy<-60&&S.y<zh+70&&S.y>zh-20||pw&&pw.x+pw.w-S.x>v*.12&&S.vy<-60&&S.y<120){go(.1);return}}
     const gd=B.will&&!S.fen&&vorG();if(gd&&S.gr&&!S.held&&(gd.x-S.x)/v<.32+B.e){go(gd.y>190?.21:.1);return}if(!S.gr||S.held)return;for(const q of vor){const d=at(q);if(q.x<S.x-10)continue;if(q.k==='pit'){if(d<.06){go(.21);return}}else if((q.k==='mine'?my_(q)<130:!(q.y0>95))&&d<(B.will&&!S.fen&&schiessbar(q)?.33:.2)){go((q.k==='mine'?114:q.h||q.y1||60)>62||q.w>95?.21:.13);return}}}
   else{const tief=t===2,u=RAUM[S.raum].u+(tief?CFG.unten.u:30),h=RAUM[S.raum].u+(tief?CFG.unten.o:CFG.himmel.o-15);
-    if(!B.z||(B.t-=1/60)<=0){B.t=.12;const gd=B.will&&!S.fen&&vorG(),riss=tief&&B.will&&vor.find(q=>schiessbar(q)&&(q.riss||q.k==='wand')),p=vor.find(q=>!(tief&&schiessbar(q)&&(q.riss||q.k==='wand')));let y=null;
+    if(tz){const k=tief?32:88,U=RAUM[S.raum].u;B.z=(tz[2]==='oben'?U+(tief?CFG.unten.u:50)*.5+(tz[0]-k)*.5:U+tz[1]*.5+(h-U)*.5)+B.e*200;B.t=.05}else if(!B.z||(B.t-=1/60)<=0){B.t=.12;const gd=B.will&&!S.fen&&vorG(),riss=tief&&B.will&&vor.find(q=>schiessbar(q)&&(q.riss||q.k==='wand')),p=vor.find(q=>!(tief&&schiessbar(q)&&(q.riss||q.k==='wand')));let y=null;
       if(gd&&(!p||gd.x<p.x-120))y=gd.y-40;else if(riss&&(!p||riss.x<p.x+260))y=((riss.y0??riss.yu)+(riss.y1??riss.yo))/2-26;else if(tief&&B.tief&&S.fen)y=u+20;else if(p)y=bo_platz(vor.filter(q=>q.x<p.x+p.w+40&&!(tief&&schiessbar(q)&&(q.riss||q.k==='wand'))),u,h,!tief&&B.will&&!S.fen);B.z=(y??(u+h)/2)+B.e*(tief?420:520)}
     if(tief){const d=B.z-S.y;if(S.held)letGo();if(CFG.bohr.alt){if(S.y+S.vy*.1<B.z)press()}else if(!S.zwang&&Math.abs(d)>16&&d*S.bd<0&&time>(B.r||0)){press();B.r=time+.13}}
     else{if(S.held)letGo();if(S.y+S.vy*.03<B.z-38&&S.vy<20&&time>(B.r||0)){press();B.r=time+.1}}}}
@@ -2899,7 +3011,7 @@ function we_boeden(dt,Zs){if(gy>ch+4)return;const x0=S.x-px/Z,yE=Y(-WE_GRU),R=GE
     // Hohlräume und gefräster Tunnel: erst alle Ränder, dann das Innere. So laufen sie sauber ineinander
     for(const z of Zs)if(z.k==='hohl'&&we_sicht(z)){const B=WE_BODEN[we_boden(z.x)];we_umriss(z,17);g.fillStyle='#0f0c17';g.fill();we_umriss(z,12);g.fillStyle=B.randD;g.fill();we_umriss(z,6);g.fillStyle=B.rand;g.fill()}
     we_tunnelBauen(dt);we_tunnel(0);we_tunnel(1);
-    for(const z of Zs)if(z.k==='hohl'&&we_sicht(z))we_hohl(z,x0);we_rippen(Zs,x0)}
+    for(const z of Zs)if(z.k==='hohl'&&we_sicht(z))we_hohl(z,x0);we_rippen(Zs,x0);we_kanten(Zs)}
   // Asphalt, Leitungen, Bahnröhre
   const y1=Y(-34);if(yE>-4&&y1<ch){we_teilen((a,xa,xe)=>we_kachel(we_L.grund[a].c,1920,y1,WE_GRU-34,x0,xa,xe));we_roehrenzug();
     we_pfeiler((x,n,b)=>{g.fillStyle='#10162a';g.fillRect(x-66*Z,y1,132*Z,yE-y1);g.fillStyle='#4b5670';g.fillRect(x-58*Z,y1,116*Z,yE-y1);g.fillStyle='#5f6b8a';g.fillRect(x-58*Z,y1,20*Z,yE-y1)});
@@ -2919,6 +3031,10 @@ function we_hohl(z,x0){const xa=Math.max(0,X(z.x)-2),xe=Math.min(cw,X(z.x+z.w)+2
   g.fillStyle='#0a0d1a';g.globalAlpha=.4;g.beginPath();const P=z.P;for(const p of P)g.lineTo(X(z.x+p[0]),Y(p[1]+8));for(let i=P.length-1;i>=0;i--)g.lineTo(X(z.x+P[i][0]),Y(P[i][1]-17));g.fill();g.globalAlpha=1;g.restore();
   // Schutt auf der Sohle
   const B=WE_BODEN[we_boden(z.x)];for(let i=1;i<P.length-1;i++){const a=X(z.x+P[i][0]+20*h01(i,z.s||1)),b=Y(P[i][2]),r=(6+13*h01(i,7))*Z;if(a<-30||a>cw+30)continue;we_poly('#0f0c17',a-r*1.5,b+3*Z,a-r*.7,b-r*1.1,a+r*.6,b-r*1.2,a+r*1.6,b+3*Z);we_poly(B.stH,a-r*1.2,b+3*Z,a-r*.55,b-r*.82,a+r*.45,b-r*.9,a+r*1.25,b+3*Z);we_poly(B.st[1],a+r*.1,b+3*Z,a+r*.45,b-r*.9,a+r*1.25,b+3*Z)}}
+/* Wo der Bohrer durch eine Kante brach, ist sie ausgebrochen: Zacken an beiden Lippen des Lochs und ein paar lose Splitter davor. Aus trail berechnet, also genau da, wo er war */
+function we_kanten(Zs){const N=trail.length;if(N<2||ge_raum!==2)return;const x0=S.x-px/Z-80;for(const z of Zs){if(z.k!=='hohl'&&z.k!=='rippe'||!we_sicht(z))continue;const ba=z.art==='grotte'&&z.k==='rippe',B=WE_BODEN[we_boden(z.x)],f1=ba?we_RB.a:B.randD,f2=ba?we_RB.r:B.rand;for(const[e,s_]of[[z.x,z.k==='hohl'?1:-1],[z.x+z.w,z.k==='hohl'?-1:1]]){if(e<x0||e>S.x+60)continue;let i=0;while(i<N&&trail[i].x<e)i++;if(i>=N||!i||trail[i].x-trail[i-1].x>150||z.k==='rippe'&&(trail[i].y>z.y1||trail[i].y<z.y0-20))continue;const y=trail[i].y+WE_TM;if(y>-200)continue;
+      // s_ = Richtung in den freien Raum
+      for(const o of[1,-1])for(let k=0;k<2;k++){const q=h01(e+k*7,o+3),yy=y+o*(WE_TR*(k?1.52:.95)+10*q),l=k?6+7*q:15+13*q,h=k?6+5*q:12+9*q;for(const[d,f]of[[5,'#0f0c17'],[2,f2],[0,f1]])we_poly(f,X(e-s_*(16+d)),Y(yy+o*(h+d)),X(e+s_*(l*.55+d)),Y(yy+o*(h*.3)),X(e+s_*(l+d*1.6)),Y(yy-o*h*.2),X(e+s_*(l*.3)),Y(yy-o*(h+d)),X(e-s_*(16+d)),Y(yy-o*(h*.8+d)))}}}}
 /* Rippen: Pfeiler aus Gestein quer durch die Halle, durchbohrbar. In der Grotte Basalt in senkrechten Säulen, sonst der Boden des Bezirks. Darauf noch einmal der gefräste Tunnel, damit die Spur genau an der Kante endet und wieder beginnt */
 const we_RB={r:'#e0c9b4',d:'#1d1729',a:'#3f3650',b:'#4a405e',c:'#64587a'};
 function we_rippen(Zs,x0){const L=Zs.filter(z=>z.k==='rippe'&&we_sicht(z));if(!L.length)return;for(const z of L){const h=Zs.find(q=>q.k==='hohl'&&q.x<=z.x&&q.x+q.w>=z.x+z.w),B=WE_BODEN[we_boden(z.x)],ba=z.art==='grotte';g.save();if(h){we_umriss(h,6);g.clip()}
@@ -3089,7 +3205,7 @@ let fx_blitzT=-9,fx_blitz=null,fx_st=null,fx_dunkel=0,fx_auf=9,fx_farbe=0,fx_str
 const fxReset=()=>{for(const A of[fx_B,fx_P,fx_F,fx_R,fx_S,fx_M,fx_Q,fx_G])for(const q of A)q.an=false;fx_K.an=false;fx_K.sw=0;fx_or.k=0;fx_K.st=1;fx_K.pn=0;fx_K.s=null;fx_V.t=fx_W.t=99;fx_blitz=null;fx_st=null;fx_dunkel=0;fx_auf=9;fx_strahl=null;fx_neuStart();fx_stufeNeu();for(const k in we_LA)delete we_LA[k]};
 
 /* ---------- Bildfolgen zeichnen ---------- */
-const FX_Q=[240,160,0,128],FX_V=[3,2,0,2],fx_A=[]; // Kantenlaenge und Fassungen je Bildfolge. Wasser (2) wird nicht mehr gebraucht und nicht gebaut
+const FX_Q=[240,160,0,128],FX_V=[2,2,0,2],fx_A=[]; // Kantenlaenge und Fassungen je Bildfolge. Wasser (2) wird nicht mehr gebraucht und nicht gebaut
 /* Farben: Rand, außen, mitte, innen, Kern, Rauch dunkel, Rauch hell */
 const FX_PAL=[['#e8351c','#ff7a1f','#ffc52b','#fff6d0','#3a4562','#66759b'],['#ff9a1f','#ffc52b','#ffe978','#ffffff','#8a93ad','#c9d2e6'],['#1f7fd6','#46b8f5','#a5ecff','#ffffff','#2f8fdc','#8fdcff'],['#7f8db0','#a9b6d3','#dbe4f5','#ffffff','#7f8db0','#c9d3ea'],['#16b4ea','#ffcf2e','#fff6c0','#ffffff','#2b4a78','#6f97c4']];
 function fx_vieleck(c,x,y,r,n,a,s,z=.09){c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);for(let i=1;i<=n;i++){const w=a+i/n*6.2832,q=r*(1+z*Math.sin(i*2.7+s));c.lineTo(x+Math.cos(w)*q,y+Math.sin(w)*q)}c.closePath()}
@@ -3277,16 +3393,19 @@ function fx_kern(x,y,s,a,fl){const G_=78*Z*s;g.globalAlpha=.75;g.drawImage(we_L.
   g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,13.5*Z*Math.max(.55,s),0,7);g.fill()}
 /* Spur zwischen zwei Orten: am Kern voll, nach hinten spitz */
 function fx_spur(x0,y0,x1,y1,w0,w1,al){const l=Math.hypot(x1-x0,y1-y0);if(l<2||al<=.02)return;const nx=-(y1-y0)/l,ny=(x1-x0)/l;for(let i=0;i<3;i++){const k=[1,.56,.24][i];g.globalAlpha=al*(i?1:.9);g.fillStyle=[FX_LAGE[0][0],'#ffb52b','#fff6d2'][i];g.beginPath();g.moveTo(x0+nx*w0*k,y0+ny*w0*k);g.lineTo(x1+nx*w1*k,y1+ny*w1*k);g.lineTo(x1-nx*w1*k,y1-ny*w1*k);g.lineTo(x0-nx*w0*k,y0-ny*w0*k);g.fill()}g.globalAlpha=1}
+/* Damit man die beiden Sternenspruenge ohne Schrift unterscheidet. SALVE (vom Blaster): an jedem Knick jagen zwei blaue Leuchtspuren nach vorn. AUSBRUCH (vom Bohrer): Erdbrocken reisst es mit hoch, sie zuenden nacheinander */
+function fx_sternArt(art,x,y,i){if(art==='salve'){for(const d of[-1,1])fx_extra('leuchtb',x+30,y+d*10,.2,{f:x+rnd(620,900),H:y+d*rnd(40,120)+40,g:1.2});return}
+  const F_=fx_bk();if(!i){fx_extra('erdsaeule',x,Math.max(0,y-FX_KH),.5,{H:330});return}for(let j=0;j<4;j++)fx_brocken(x+rnd(-40,30),y+rnd(-50,20),j%2?'brocken':'c_beton',F_[j%2],rnd(.5,.85),S.vx*rnd(.5,.86),rnd(160,520),rnd(-160,40),.7);fx_puff(1,x-60,y-30,46,.18,.08,true,S.vx*.3);fx_puff(1,x-110,y-52,38,.18,.15,true,S.vx*.25)}
 let fx_bn=0,fx_stB=-1,fx_anB=-1;function fxStern(dt){if(fx_stB===fx_bn)return;fx_stB=fx_bn;const A=fx_St,Q=fx_sternAn();A.nach+=dt;const t=Q?Q.t:9,fe=Q?Q.flugEnde||.59:.59,x=X(S.x),y=Y(S.y+FX_KH);
   if(Q&&dt>0){const vx=(S.x-A.lx)/dt,vy=(S.y-A.ly)/dt;if(Math.abs(vx)<9000){A.vx+=(vx-A.vx)*.5;A.vy+=(vy-A.vy)*.5}}A.lx=S.x;A.ly=S.y;
   // neue Knicke uebernehmen (Ort und Groesse kommen aus der Logik). Jeder bekommt eine andere Form. Das Finale setzt sich selbst, sobald der Punkt vorgesprungen ist
-  if(Q){const P=Q.punkte||[],neu=(x,y,gr,i,fin)=>{if(A.P.length>8)A.P.shift();A.P.push({x,y,u:0,art:fin?4:i%4,gr:(fin?1.72:[1.18,.86,1.02,.80][i%4]*(.82+.25*gr))*FX_GR[A.st-1]*(gr<.5?.62:1),fin,l:fin?.44+.05*(A.st-1):.27+.03*(A.st-1)})};
+  if(Q){const P=Q.punkte||[],neu=(x,y,gr,i,fin)=>{if(A.P.length>8)A.P.shift();A.P.push({x,y,u:0,art:fin?4:i%4,gr:(fin?1.72*Math.min(1.25,FX_GR[A.st-1]):[1.18,.86,1.02,.80][i%4]*(.82+.25*gr)*FX_GR[A.st-1])*(gr<.5?.62:1),fin,l:fin?.44+.05*(A.st-1):.27+.03*(A.st-1)})};
     while(A.n<P.length){const p=P[A.n],i=A.n++;if(A.fin||p.gr>1.5)continue;if(calm&&i){A.P.push({x:p.x,y:p.y,u:1,art:0,gr:0,fin:false,l:.27});ton('riss',i);continue} // ruhiger Modus: nur die Kernbahn, keine Knicksterne
-      neu(p.x,p.y,p.gr||1,i,false);if(!i){ton('sternstart');beben(.1);stoss(160)}else ton('riss',i);fx_funken(p.x,p.y,i?4:6,620,i%2?1:2,S.vx*.25,1.6,4.7,.35,.34)}
+      neu(p.x,p.y,p.gr||1,i,false);if(!i){ton('sternstart');beben(.1);stoss(160)}else ton('riss',i);fx_funken(p.x,p.y,i?4:6,620,i%2?1:2,S.vx*.25,1.6,4.7,.35,.34);fx_sternArt(Q.art,p.x,p.y,i)}
     // Ab Stufe 2 platzen zwischen den Knicken zusaetzliche kleinere Sterne auf der Bahn: 1, 2, 3, 4
     if(!calm&&A.st>1&&A.n&&t>.19+A.zw*(fe-.2)/(A.st-1)+.07&&t<fe&&A.zw<A.st-1){A.zw++;neu(S.x,S.y+FX_KH,.45,A.zw+1,false);ton('riss',A.n+A.zw)}
     if(!A.fin&&t>=fe+.075){A.fin=true;const s=A.st;neu(S.x,S.y+FX_KH,1,4,true);ton('sternfinale',s);beben(.12+.03*s);fx_truemmer_(S.x,S.y+FX_KH,5+3*s);
-      if(s>1)fx_ring(S.x,S.y+FX_KH,150+34*s,s>4?'#ffe9a8':'#fff3cf',.03,16+3*s,1,.36);if(s>2)fx_nachglut(S.x,S.y+FX_KH,1.5*FX_GR[s-1],.62,.10);if(s>3)fx_ring(S.x,S.y+FX_KH,120+34*s,FX_LAGEN[2][0][0],.10,14,1,.4);if(s>4)fx_sonne(S.x,S.y+FX_KH,.75)}}
+      if(s>1)fx_ring(S.x,S.y+FX_KH,150+34*s,s>4?'#ffe9a8':'#fff3cf',.03,16+3*s,1,.36);if(s>2)fx_nachglut(S.x,S.y+FX_KH,1.5*FX_GR[s-1],.62,.10);if(s>3)fx_ring(S.x,S.y+FX_KH,120+34*s,FX_LAGEN[2][0][0],.10,14,1,.4);}}
   // Spur: verbindet die Orte. Nur das juengste Stueck ist hell, aeltere fallen sofort ab
   const nP=A.P.length;if(nP){for(let i=0;i<nP;i++){const p=A.P[i],q=A.P[i+1];p.u+=dt/p.l;const alt=nP-1-i,ex=q?X(q.x):x,ey=q?Y(q.y):y;if(!q&&(t>fe+.13+.04*(A.st-1)||!Q))continue;const al=(alt?Math.max(0,1-(A.P[i+1].u*A.P[i+1].l)/[.13,.18,.24,.30,.36][A.st-1]):1)*(t>fe?1-ss((t-fe)/(.15+.05*(A.st-1))):1);fx_spur(X(p.x),Y(p.y),ex,ey,(1.5+i%2)*Z*(alt&&A.st>2?2:1),9.5*Z*(alt?.6:1)*(1+.2*(A.st-1)),al)}
     for(let i=0;i<nP;i++){const p=A.P[i],alt=nP-1-i;if(p.u<1)fx_knallstern(X(p.x),Y(p.y),fx_rechts(X(p.x),104*Z*p.gr),p.art,p.fin?.06:i*.21-.1,p.u,p.fin?1:alt?[.40,.40,.34,.29,.26][A.st-1]:1)}while(A.P.length&&A.P[0].u>=1.6)A.P.shift()}
@@ -3327,7 +3446,7 @@ const FX_WAS={block:'beton',gate:'beton',turm:'ziegel',birne:'metall',mine:'meta
 /* Treffer und Bruch: ein Hindernis = ein Knall (65 %, .2 s). Reihen werden gebuendelt: nur das erste knallt, die weiteren liefern Bruchstuecke */
 function fxTreffer(o,x,y){if(o.spreng){fx_sprengfass(x,y);return}const gross=o.k==='tor'||o.k==='presse'||o.k==='wand'||o.k==='drohne';if(gross){if(!fx_nah(x))fx_puff(1,x,y,fx_pz(38),.12,0,true,S.vx*.3);fx_merk(x);return}
   const w=DREI.an&&{stein:'kristall',last:'tresor',fass:'dose',block:'sperre',gate:'sperre',mine:'tresor'}[o.k]||(o.k==='stein'?FX_ST[o.art]:FX_WAS[o.k]||'beton'),m=o.k==='mine'||o.k==='birne',K=S.zwang>0||S.over>0,v=S.vx*(K?.42:.4),b=fx_nah(x);
-  if(!b){fx_merk(x);fx_puff(m?0:1,x,y,fx_pz(m?80:65),.2,0,true,v*.4);fx_funken(x,y,3,620,m?2:1,v*.6,0,6.283,1,.22);stoss(K?90:50);if(o.h>100)beben(.05)}else fx_bund.x=x;fx_truemmer(x,y,b?2:4,K?640:430,w,v,.55,b?.8:1);if(!b||++fx_bund.n%3===0)ton('treffer',b?.5:.8)}
+  if(!b){fx_merk(x);fx_puff(m?0:1,x,y,fx_pz(m?80:65),.2,0,true,v*.4);fx_funken(x,y,3,620,m?2:1,v*.6,0,6.283,1,.22);stoss(K?90:50);if(o.h>100)beben(.05)}else fx_bund.x=x;fx_truemmer(x,y,b?2:4,K?640:430,w,v,.55,b?.8:1);if((!b||++fx_bund.n%3===0)&&!(S.over>0&&fx_uhr-fx_ovl.t<.16))ton('treffer',b?.5:.8)}
 function fxFontaene(x,H,warten){if(fx_K.an)return;H*=.6;fx_extra('saeule',x,0,.85,{H,t:-warten});fx_puff(2,x,24,120,.45,warten)}
 /* Der Freiflug (Logik) beginnt, wenn auch der Koerper draussen ist. Die Kante platzt schon vorher: fx_bohrstaub merkt es an der Spitze */
 function fxAustritt(){}
@@ -3384,7 +3503,7 @@ function effekte(fd){if(!fx_da||fx_ohne)return;g.imageSmoothingQuality='low';fx_
   for(const q of fx_S){if(!q.an)continue;if((q.t+=fd)>=q.l){q.an=false;q.t=0;q.L=null;q.a=0;q.g=0;continue}if(q.t<0)continue;const u=q.t/q.l,x=X(q.x),y=Y(q.y);
     if(q.k==='mf'){q.x+=q.vx*fd;const s=q.H*Z*(1.15-u*.5);g.save();g.translate(x,y);g.rotate(q.a);g.drawImage(fx_L.mf,(q.g+Math.floor(u*3)%3)*200,0,200,110,0,-52*s,150*s,104*s);g.restore()}
     else if(q.k==='goldstern'){q.vy-=300*fd;q.x+=q.vx*fd;q.y+=q.vy*fd;q.a+=q.va*fd;fx_vier(x,y,q.f*Z*(1-u*u),q.a)}
-    else if(q.k==='leucht'||q.k==='ric')fx_kraftLinien(q,u,x,y);
+    else if(q.k==='leucht'||q.k==='ric'||q.k==='leuchtb')fx_kraftLinien(q,u,x,y);else if(q.k==='ovstern'||q.k==='ovriss')fx_ovLinien(q,u,x,y);
     else if(q.k==='spur'){const x2=X(q.f+(q.vx||0)*q.t*.0),y2=Y(q.H),a=cl(u*1.7-.55,0,1),b=cl(u*1.9,0,1);g.lineCap='round';for(let i=0;i<3;i++){g.strokeStyle=[F.ink,'#ffb02e','#fffbe6'][i];g.lineWidth=[7.5,4.6,2][i]*Math.max(.8,Z*1.7);g.beginPath();g.moveTo(lerp(x,x2,a),lerp(y,y2,a));g.lineTo(lerp(x,x2,b),lerp(y,y2,b));g.stroke()}g.lineCap='butt'}
     else if(q.k==='geschoss'){const x2=X(q.f),y2=Y(q.H),e=cl(u,0,1),px_=lerp(x,x2,e),py_=lerp(y,y2,e),l=54*Z,w=5.4*Z;g.fillStyle='#ff7a14';g.beginPath();g.moveTo(px_-w,py_-l*.3);g.lineTo(px_,Math.max(y-6*Z,py_-l*2.2));g.lineTo(px_+w,py_-l*.3);g.lineTo(px_,py_+l*.5);g.fill();g.fillStyle='#fffbe6';g.beginPath();g.moveTo(px_-w*.5,py_-l*.25);g.lineTo(px_,Math.max(y,py_-l*1.3));g.lineTo(px_+w*.5,py_-l*.25);g.lineTo(px_,py_+l*.42);g.fill();
       if(q.t+fd*1.01>=q.l&&q.g){const X_=q.f,Y_=q.H;q.k='';if(q.g===1){fx_extra('einschl',X_,Y_,.12,{f:1.15});fx_truemmer(X_,Y_+6,3,300,'beton',S.vx*.4,.7,.7);ton('einschuss')}}}
@@ -3413,7 +3532,7 @@ function fxObenauf(dt){if(!fx_da)return;
 
   if(fx_blitz){fx_blitz.t+=dt;const u=fx_blitz.t/.22;if(u>=1)fx_blitz=null;else{g.globalAlpha=fx_blitz.a*(1-u);g.fillStyle=fx_blitz.c;g.fillRect(0,0,cw,ch);g.globalAlpha=1}}
   fx_randlinien(dt);
-  fx_praezMalen(dt);fx_gliedMalen(dt);
+  fx_praezMalen(dt);fx_gliedMalen(dt);fx_haltMalen(dt);
   // Muttern fliegen zur Anzeige
   let z=null;for(const q of fx_M){if(!q.an)continue;q.t+=dt;const u=q.t/.36;if(!z)z=fx_ziel();if(u>=1){q.an=false;continue}const e=u*u*(3-2*u),b=Math.sin(u*3.1416)*46*Z0*2;mutter(lerp(q.x,z[0],e)-b*.4,lerp(q.y,z[1],e)+b*.5,Z0*lerp(.85,.7,e),1,time*2)}}
 /* Wohin die Muttern fliegen: die Oberfläche kann muetternZiel()=>[x,y] liefern */
@@ -3423,7 +3542,7 @@ const fx_ziel=()=>typeof mutternZiel==='function'?mutternZiel():wide()?[cw-150,4
    Ablauf jeder Kombo: zusammenziehen (FX_KZ Sekunden, Zeit steht, alles dunkel) -> aufreissen mit Knall und Druckwelle -> langer Tempo-Schweif -> sanft ausklingen.
    Eigene Uhr K.t laeuft in echter Zeit. K.k = Sekunden seit dem Knall. Stufe 1..5 = groesser, laenger, heisser; 5 ist der Kettenknall */
 const FX_KZ=.13,FX_RICHT={'0-1':.03,'0-2':-1.4,'1-2':-.95,'1-0':.62,'2-1':1.36,'2-0':.42}, // Flugrichtung, 0 = nach vorn, positiv = hoch
- FX_HEISS=[['#e02d17','#ff6a1a','#ffa62b','#ffe39a'],['#ff5a1f','#ff9a1f','#ffd23f','#fff6d0'],['#a838ff','#ff8a1f','#ffd23f','#fff6d0'],['#8d35ff','#ffa51f','#ffe36a','#ffffff'],['#ffac14','#ffd84a','#fff6c0','#ffffff']],
+ FX_HEISS=[['#e02d17','#ff6a1a','#ffa62b','#ffe39a'],['#ff5a1f','#ff9a1f','#ffd23f','#fff6d0'],['#a838ff','#ff8a1f','#ffd23f','#fff6d0'],['#8d35ff','#ffa51f','#ffe36a','#ffffff'],['#ffac14','#ffd84a','#fff6c0','#ffffff'],['#1b3fa6','#3f7dff','#9cc9ff','#ffffff']], // 6 = Torpedo: Blau des Blasters
  fx_K={n0:0,an:false,id:'0-1',von:0,zu:1,st:1,t:0,k:0,x:0,y:0,auf:false,ein:false,neu:false,n:0,e:0,sw:0,s:null,px:new Float32Array(48),py:new Float32Array(48),pn:0,pl:0},
  fx_G=fx_feld(6,()=>({an:false,t:0,l:1,x:0,y:0,R:0,a:0,lo:1,f:0,st:1,n:18,s:0})),
  fx_Q=fx_feld(30,()=>({an:false,t:0,l:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,a:0,va:0,b:0,vb:0,s:1,k:'brocken',c:null,tief:false}));
@@ -3450,10 +3569,10 @@ function fxBruch(o){const BR={tor:1,presse:1,wand:1,drohne:1};if(!BR[o.k]||o.br)
   else if(o.k==='presse'){ein('c_stahl',FX_CO.stahl,1.5,4);ein('blech',FX_CO.stahlD,2.4,4);ein('c_beton',FX_CO.betonD,.9,2);fx_funken(x,ym,10,900,2,v*.6)}
   else if(o.k==='drohne'){ein('blech',FX_CO.stahlD,1.6,4);ein('splitter',FX_CO.rot,1.3,2);fx_puff(0,x,ym,120*p,.42,0,true,v*.3);fx_ring(x,ym,150,'#ffffff',0,18,1,.28)}
   else{ein('c_beton',FX_CO.beton,1.15,5);ein('brocken',FX_CO.betonD,1.9,4);fx_puff(3,x-10,ym-60,78*p,.36,.02,true,v*.2);fx_puff(3,x+20,ym+50,62*p,.32,.05,true,v*.3)}
-  fx_puff(1,x,ym,(K?110:66),.24,0,true,v*.3);fx_truemmer(x,ym,4,620,o.k==='wand'?'beton':'metall',v,.5,1.2);stoss(K?300:190);beben(K?.16:.1);ton('bruch',K?1.2:.9)}
+  fx_puff(1,x,ym,(S.over>0?58:K?96:66),.24,0,true,v*.3);fx_truemmer(x,ym,4,620,o.k==='wand'?'beton':'metall',v,.5,1.2);stoss(K?300:190);beben(K?.16:.1);ton('bruch',K?1.2:.9)}
 /* Der Knall selbst: EIN gezackter Knall hinter der Figur und EINE Druckwelle (200-300 % der Heldenhoehe), dazu wenige Funken. Sonst nichts */
 function fx_kKnall(K){const s=K.st,x=S.x,y=S.y+46,a=FX_RICHT[K.id],hx=-Math.cos(a),hy=-Math.sin(a),id=K.id;K.x=x;K.y=y;fx_voll=0;if(s<4)K.pn=0;K.sw=1;fx_merk(x);
-  if(id==='1-2'||id==='0-2')fx_gross(x+hx*16,y+hy*16,(96+6*s)*FX_GR[s-1],a+3.1416,id==='1-0'?2:0,1,0,.5);fx_ring(x,y,150*FX_GR[s-1],'#ffffff',0,30,1,.42);fx_nachglut(x+hx*20,y+hy*20,.95*FX_GR[s-1],.8,0);if(s>2){fx_ring(x,y,112*FX_GR[s-1],FX_LAGEN[2][0][0],.07,20,1,.4);fx_nachglut(x+hx*60,y+hy*60,.8*FX_GR[s-1],.5,.07)}if(s>4)fx_sonne(x,y,.8);
+  if(id==='1-2')fx_gross(x+hx*16,y+hy*16,(96+6*s)*FX_GR[s-1],a+3.1416,0,1,0,.5);else if(id==='0-2')fx_gross(x-26,y+4,(74+5*s)*FX_GR[s-1],3.1416+.12,2,1,0,.4,6);fx_ring(x,y,150*FX_GR[s-1],'#ffffff',0,30,1,.42);fx_nachglut(x+hx*20,y+hy*20,.95*FX_GR[s-1],.8,0);if(s>2){fx_ring(x,y,112*FX_GR[s-1],FX_LAGEN[2][0][0],.07,20,1,.4);fx_nachglut(x+hx*60,y+hy*60,.8*FX_GR[s-1],.5,.07)}if(s>4)fx_sonne(x,y,.8);
   fx_funken(x,y,6+4*s,1050+90*s,1,S.vx*.3,a+2.3,a+4,.3,.34);if(id==='1-0'&&S.reise===undefined)fx_extra('mf',x+hx*30,y+hy*30,.12,{a:-a-3.1416,H:.9,g:0,vx:0});
   if(id==='2-0')fx_hoch(K);
   we_wucht(x,Math.max(0,S.y),.8);stoss({'0-1':300,'0-2':300,'1-2':420,'1-0':-280,'2-1':-420,'2-0':220}[id]*(.7+.1*s));beben(.12+.055*s);}
@@ -3472,7 +3591,7 @@ function fx_kFolge(K){if((K.id==='0-2'||K.id==='1-2')&&!K.ein&&!S.reise&&S.y<=6&
 /* ---------- ESKALATION AM KOERPER ----------
    fx_mo folgt S.mo (Schwung), auch wenn der im Testlabor aus ist. 2: Tuch und Tempofaeden, 3: Faeden mit zweiter Farbe, 4: Energiespur, 5: Overdrive. Alles klingt mit fx_mo weich aus */
 let fx_mo=0,fx_en=0,fx_ovK=0,fx_ovT=99,fx_mutK=0,fx_mutZ=0;const FX_MZ=[0,.12,.3,.5,.75,1];
-function fx_stufeNeu(){fx_mo=fx_en=fx_ovK=fx_mutK=fx_mutZ=0;fx_ovT=99;fx_stu=0;FX_LAGE=FX_LAGEN[0];for(const q of fx_KN)q.an=false;fx_so.an=false;fx_pz_.length=0;fx_glf.t=9;if(typeof d3_bauNeu==='function')d3_bauNeu()}
+function fx_stufeNeu(){fx_mo=fx_en=fx_ovK=fx_mutK=fx_mutZ=0;fx_ovT=99;fx_stu=0;FX_LAGE=FX_LAGEN[0];for(const q of fx_KN)q.an=false;fx_so.an=false;fx_ovh.t=9;fx_ovh.los=false;fx_pz_.length=0;fx_glf.t=9;if(typeof d3_bauNeu==='function')d3_bauNeu()}
 function fx_stufe(dt){const la=st==='play'||st==='paused',ov=la&&S.over>0,s=!la?0:ov?5:Math.max(S.stern?S.stern.stufe||0:0,S.kraft?S.kraft.stufe||0:0,S.stufe||0),z=!la?0:Math.max(S.mo||0,ov?Math.min(1,S.over/.7):FX_MZ[Math.min(4,s)]);
   fx_stu=s;FX_LAGE=FX_LAGEN[Math.max(0,s-1)];fx_mo+=(z-fx_mo)*(1-Math.exp(-dt*(z>fx_mo?9:3.2)));if(fx_mo<.004)fx_mo=0;fx_ovT+=dt;const e=ov||s>=4&&!S.sturz?1:0,o=ov?Math.min(1,S.over/.7):0;fx_en+=((ov?.35+.65*o:e)-fx_en)*(1-Math.exp(-dt*(e?9:3)));if(fx_en<.02&&!e)fx_en=0;fx_ovK+=(o-fx_ovK)*(1-Math.exp(-dt*(o>fx_ovK?12:4)));if(fx_ovK<.01)fx_ovK=0;fx_mutZ+=(((la&&S.mut)||0)-fx_mutZ)*(1-Math.exp(-dt*14))}
 /* Freie Strahlensterne: Reaktionen, Overdrive, Sprengfass. gr = Groesse (1 = 104 Einheiten), h = Helligkeit, d = Verzoegerung */
@@ -3480,9 +3599,9 @@ const fx_KN=fx_feld(8,()=>({an:false,t:0,l:.4,x:0,y:0,gr:1,h:1,art:0,a:0,s:0})),
 function fx_nachglut(x,y,gr,h=1,d=0,l=.4,art=(fx_KN.i+1)%5){const q=fx_neu(fx_KN);q.x=x;q.y=y;q.gr=gr;q.h=h;q.t=-d;q.l=l;q.art=art;q.a=.3*(fx_KN.i%5)-.5;q.s=Math.max(1,fx_stu)}
 /* Rechts bleibt die Strecke lesbar: kein Stern reicht weiter als 68 % der Breite */
 const fx_rechts=(x,R)=>Math.min(R,Math.max(58*Z,(cw*.68-x)/1.3));
-/* Strahlensonne hinter ihm: wenige lange, duenne Strahlen, nach vorn kurz */
+/* Strahlensonne: ein Faecher duenner Strahlen NUR hinter ihm, mit freiem Hof um den Koerper. Vor, ueber und unter ihm bleibt alles sichtbar */
 function fx_sonne(x,y,k){fx_so.an=true;fx_so.t=0;fx_so.x=x;fx_so.y=y;fx_so.k=k}
-function fx_sonneMalen(dt){const q=fx_so;if(!q.an)return;q.t+=dt;const T=.62,u=q.t/T;if(u>=1||calm){q.an=false;return}const x=X(S.x),y=Y(S.y+50),e=1-(1-Math.min(1,u*3.4))**3,lo=ss((u-.3)/.7),W=ch*1.05*q.k;for(let i=0;i<2;i++){g.fillStyle=i?'#fff0b4':'#ffb21f';g.globalAlpha=(i?.9:.72)*(1-ss((u-.5)/.5));g.beginPath();for(let j=0;j<18;j++){const w=(j+.7*(h01(j,31)-.5))/18*6.2832+u*.25,c=Math.cos(w),L=W*(.55+.5*h01(j,33))*(c>.2?.34:c>-.1?.62:1)*e;fx_ray(g,x,y,w,L*(i?.86:1),(i?.018:.036)*(1+.5*h01(j,35)),Math.min(.95,.10+lo*.85))}g.fill()}g.globalAlpha=1}
+function fx_sonneMalen(dt){const q=fx_so;if(!q.an)return;q.t+=dt;const T=.42,u=q.t/T;if(u>=1||calm){q.an=false;return}const x=X(S.x),y=Y(S.y+50),e=1-(1-Math.min(1,u*3.4))**3,lo=ss((u-.3)/.7),W=ch*.62*q.k;for(let i=0;i<2;i++){g.fillStyle=i?'#fff0b4':'#ffb21f';g.globalAlpha=(i?.9:.72)*(1-ss((u-.5)/.5));g.beginPath();for(let j=0;j<9;j++){const w=3.1416+((j+.5+.6*(h01(j,31)-.5))/9-.5)*2.5,L=W*(.6+.5*h01(j,33))*e;fx_ray(g,x-14*Z,y,w,L*(i?.86:1),(i?.016:.032)*(1+.5*h01(j,35)),Math.min(.95,Math.max(62*Z/Math.max(1,L),.16+lo*.8)))}g.fill()}g.globalAlpha=1}
 /* Schein und Einrast-Ring hinter dem Geraet, das sich gerade zusammensetzt */
 function fx_bauSchein(){const A=typeof d3_ba==='object'?d3_ba:null;if(!A||!A.an||!A.x)return;const r=118*Z*A.k,u=(A.t-.24)/.22;g.globalAlpha=.8*A.k;g.drawImage(we_L.warm,A.x-r,A.y-r,2*r,2*r);if(u>0&&u<1){g.globalAlpha=1-u;for(let i=0;i<2;i++){g.strokeStyle=i?'#ffe9a8':F.ink;g.lineWidth=(i?6:11)*Z*(1-.6*u);g.beginPath();g.arc(A.x,A.y,(52+46*u)*Z,0,7);g.stroke()}}g.globalAlpha=1}
 /* Vor dem Schweif: Sonne, freie Sterne, Tempofaeden */
@@ -3495,7 +3614,7 @@ function fx_koerper(mx,my){const dt=fx_dt;fx_bauSchein();fx_sonneMalen(dt);if(fx
 const fx_pz_=[];function fxPraezise(x,y,n=1){if(fx_pz_.length>3)fx_pz_.shift();fx_pz_.push({x,y,n:Math.min(5,n),t:0});fx_funken(x,y,4+2*Math.min(5,n),760,1,S.vx*.3,.3,2.9,.6,.3);ton('praezise',n)}
 function fx_praezMalen(dt){for(const q of fx_pz_){q.t+=dt;const u=q.t/.3;if(u>=1)continue;const x=X(q.x),y=Y(q.y),e=1-(1-Math.min(1,u*2.4))**3,R=(40+7*q.n)*Z*(1.5-.5*e),al=1-ss((u-.55)/.45);for(let i=0;i<2;i++){g.globalAlpha=al;g.strokeStyle=i?'#fffdf0':F.ink;g.lineWidth=(i?5.5:11)*Z*(1-.5*u);g.beginPath();g.arc(x,y,R,0,7);g.stroke();g.fillStyle=i?'#ffd23f':F.ink;g.beginPath();for(let j=0;j<4;j++){const w=j*1.5708+.7854*(1-e),c=Math.cos(w),s=Math.sin(w),r0=R*.55,r1=R*1.42,b=(i?4.5:8)*Z;g.moveTo(x+c*r0,y+s*r0);g.lineTo(x+c*r1-s*b,y+s*r1+c*b);g.lineTo(x+c*r1+s*b,y+s*r1-c*b);g.closePath()}g.fill()}}g.globalAlpha=1;while(fx_pz_.length&&fx_pz_[0].t>.3)fx_pz_.shift()}
 /* Sprengfass: der Knall, der ihn traegt. Feuerball, Stern nach oben, Ring, Fassblech */
-let fx_fassT=-9,fx_fassX=0;const fxFass=(x,y)=>fx_sprengfass(x,y);function fx_sprengfass(x,y){if(fx_uhr-fx_fassT<.12&&Math.abs(x-fx_fassX)<70)return;fx_fassT=fx_uhr;fx_fassX=x;fx_voll=0;fx_merk(x);fx_puff(0,x,y,150,.46,0,true,S.vx*.25,60);fx_puff(0,x-46,y+30,84,.36,.05,true,S.vx*.15,160);fx_nachglut(x,y,1.35,1,0,.34);fx_ring(x,y,190,'#ffffff',0,26,1,.36);fx_ring(x,Math.max(4,y-30),230,'#ffb52b',.05,20,.26,.4);fx_truemmer(x,y,7,760,'dose',S.vx*.4,.8,1.3);fx_brand(x,60);stoss(-260);beben(.22);ton('sprengfass')}
+let fx_fassT=-9,fx_fassX=0;const fxFass=(x,y)=>fx_sprengfass(x,y);function fx_sprengfass(x,y){if(fx_uhr-fx_fassT<.12&&Math.abs(x-fx_fassX)<70)return;fx_fassT=fx_uhr;fx_fassX=x;const kl=S.over>0;fx_voll=0;fx_merk(x);fx_puff(0,x-20,y,kl?84:112,kl?.26:.38,0,true,0,60);fx_puff(0,x-56,y+26,kl?50:70,.3,.05,true,0,160);if(!kl)fx_nachglut(x,y,.95,1,0,.26);fx_ring(x,y,kl?130:170,'#ffffff',0,26,1,.36);fx_ring(x,Math.max(4,y-30),230,'#ffb52b',.05,20,.26,.4);fx_truemmer(x,y,7,760,'dose',S.vx*.4,.8,1.3);fx_brand(x,60);stoss(-260);beben(.22);ton('sprengfass')}
 /* Mut: Solange er geladen ist, ziehen kleine goldene Sterne hinter beiden Haenden her. Der naechste Handstoss zuendet mit beiden Haenden und groesser */
 function fxMut(x,y,m=1){fx_mutK=Math.max(.35,m);fx_mutZ=0;const p=d3_ballen(0),wx=S.x+(p[0]-X(S.x))/Z,wy=S.y+(Y(S.y)-p[1])/Z;for(let i=0;i<3+Math.round(5*m);i++)fx_extra('goldstern',wx-rnd(0,40),wy+rnd(-26,26),rnd(.3,.5),{a:rnd(0,6),va:rnd(-7,7),f:rnd(9,17)*(1+.4*m),vx:S.vx*.45-rnd(0,260),vy:rnd(-160,200)});fx_ring(wx-20,wy,56+44*m,'#ffd23f',0,12,1,.26);ton('mut',m)}
 function fx_mutSterne(){if(fx_mutZ<.06||st!=='play'||C[S.cur].t!==1||S.stern||calm)return;const n=2+Math.round(3*fx_mutZ);for(let h=0;h<2;h++){const p=d3_ballen(h),x0=p[0],y0=p[1];for(let i=0;i<n;i++){const u=(fx_uhr*2.6+i/n+h*.17)%1,r=(8+8*fx_mutZ)*Z*2*(1-u)*Math.min(1,u*6),x=x0-(16+92*u)*Z,y=y0+Math.sin(fx_uhr*9+i*2.4+h)*11*Z*u;fx_vier(x,y,r,fx_uhr*4+i)}}}
@@ -3532,7 +3651,7 @@ function fxWand(x,y,r){if(S.raum===1){fx_extra('luft',x-10,y,.22,{g:r});ton('luf
 /* ---------- Faehigkeiten ---------- */
 const fx_or={k:0,a:0};let fx_gn=0,fx_rn=0;
 /* KREUZFEUER und OVERDRIVE: der Blaster schiesst gezielt; im Sternensprung loest sich stattdessen ein Lichtsplitter. Leuchtspur 70 ms, Muendungsfeuer, kleiner Treffer. Den Bruch macht breakIt */
-function fxKraftSchuss(x,y,o){if(S.stern){fx_licht(x,y);return}const M_=d3_muendung(),a=Math.atan2(y-M_[1],x-M_[0]),stark=S.kraft&&S.kraft.id==='1-0';if(S.kraft)S.kraft.wz=a/RAD;fx_gn=1-fx_gn;d3b.schT=fx_uhr;fx_mst.t=0;fx_mst.R=stark?44+4*fx_K.st:32;fx_mst.f=fx_hsn++&3;fx_mst.l=.09;
+function fxKraftSchuss(x,y,o){if(S.over>0){fxOvTreffer(fx_ovArt(),null,null,x,y,0,0);return}if(S.stern){fx_licht(x,y);return}const M_=d3_muendung(),a=Math.atan2(y-M_[1],x-M_[0]),stark=S.kraft&&S.kraft.id==='1-0';if(S.kraft)S.kraft.wz=a/RAD;fx_gn=1-fx_gn;d3b.schT=fx_uhr;fx_mst.t=0;fx_mst.R=stark?44+4*fx_K.st:32;fx_mst.f=fx_hsn++&3;fx_mst.l=.09;
   fx_extra('leucht',M_[0],M_[1],stark?.13:.09,{f:x,H:y,g:stark?1.5:1});fx_extra('huelse',M_[0]-40,M_[1]+6,.6,{vx:S.vx*.8,vy:300,a:0,va:18});if(stark){stoss(120);fx_ring(x,y,50,'#fff0b8',.05,10,1,.2)}ton('geschuetz',stark?2:fx_gn)}
 /* RICOCHET: ein Geschoss springt von a nach b, seine Bahn glueht kurz nach */
 function fxRicochet(x1,y1,x2,y2){fx_rn=fx_uhr-fx_rt>1?0:fx_rn+1;fx_rt=fx_uhr;fx_extra('ric',x1,y1,.34,{f:x2,H:y2,g:fx_rn});fx_ring(x2,y2,34,'#fff0b8',.05,8,1,.2);ton('abprall',fx_rn)}let fx_rt=-9;
@@ -3540,12 +3659,37 @@ function fxRicochet(x1,y1,x2,y2){fx_rn=fx_uhr-fx_rt>1?0:fx_rn+1;fx_rt=fx_uhr;fx_
 function fxKettenEnde(grund,n){if(n>1&&grund!=='treffer'&&grund!=='voll')ton('ketteaus',n)}
 function fxUmlenken(d){d3b.k.r=(d3b.k.r||0)+d*90;if(S.flug)d3_wink(d);fx_ring(S.x+50,S.y+22,30,'#c9d2e6',0,6,1,.16)}
 /* OVERDRIVE: eigene Einleitung (Welt haelt kurz, Sonne reisst hinter ihm auf, zwei Wellen, Kraftpose), dann goldweisse Kontur, langer Schweif, rauschende Raender. Die letzten Zehntel klingen mit S.mo aus */
-function fxOverdrive(an){const x=S.x,y=S.y+50;if(an){fx_ovT=0;fx_voll=0;fx_stu=5;FX_LAGE=FX_LAGEN[4];if(!calm)stop=Math.max(stop,.075);fx_sonne(x,y,1);fx_nachglut(x,y,2.0,1,.02);fx_ring(x,y,250,'#ffffff',.03,34,1,.46);fx_ring(x,y,190,'#ffd23f',.12,24,1,.5);fx_ring(x,y,330,'#ffe9a8',.2,14,1,.55);fx_funken(x,y,18,1250,1,S.vx*.3,1.2,5.1,.4,.5);fx_hell('#fff1c4',.14);stoss(-320);beben(.26);ton('overdrive')}
+const fx_ovArt=()=>S.ovArt===0||S.ovArt===1||S.ovArt===2?S.ovArt:C[S.cur].t;
+/* Die Logik haelt die Welt CFG.over.halt Sekunden an und ruft gleichzeitig fxOverdrive(true). So lange zieht sich der Ring zu, erst dann kommt der Abschuss */
+function fxOverdrive(an){const T=an&&!calm&&CFG.over.halt||0;if(T>.03){fx_ovT=-T;fx_stu=5;FX_LAGE=FX_LAGEN[4];fxOvHalt(T);fx_ovh.los=true}else fx_ovLos(an)}
+function fx_ovLos(an){const x=S.x,y=S.y+50,a=fx_ovArt();if(an){fx_ovT=0;fx_voll=0;fx_stu=5;FX_LAGE=FX_LAGEN[4];fx_ovn=0;fx_ovl.t=-9;fx_sonne(x,y,1);fx_nachglut(x-70,y,1.15,.9,.02,.3);fx_ring(x,y,230,'#ffffff',.02,26,1,.4);fx_ring(x,y,170,'#ffd23f',.09,16,1,.42);fx_funken(x-20,y,14,1100,1,S.vx*.2,2.1,4.2,.4,.4);fx_hell('#fff1c4',.10);stoss(-320);beben(.22);
+    // Jedes Geraet stoesst sich anders ab
+    if(a===0){fx_mst.t=0;fx_mst.R=70;fx_mst.f=0;fx_mst.l=.13;d3b.schT=fx_uhr}else if(a===1){fx_hs(0,1,54,0);fx_hs(1,3,54,.02);d3_stoss(0,1.4);d3_stoss(1,1.4)}else{const p=d3_spitze(1);fx_ring(p[0],p[1],110,'#fff0c2',.02,18,1,.28);fx_truemmer(x-30,y-20,7,560,fx_bt(),0,.4,1);d3_biss(1)}ton('overdrive',a+1)}
   else{fx_ovT=99;fx_ring(x,y,96,'#fff3cf',0,10,1,.34);fx_funken(x,y,6,380,1,S.vx*.6,1.8,4.5,.5,.4);ton('overdriveaus')}}
+/* Die 70 ms davor: Der tuerkise Ring zieht sich zu ihm zusammen und kippt in Gold, die Umgebung wird leise. T = Dauer */
+const fx_ovh={t:9,T:.07,los:false};function fxOvHalt(T=.07){fx_ovh.t=0;fx_ovh.T=Math.max(.05,T);ton('ovhalt')}
+function fx_haltMalen(dt){const q=fx_ovh;if(q.t>q.T+.05)return;q.t+=dt;if(q.los&&q.t>=q.T){q.los=false;if(S.over>0&&st==='play')fx_ovLos(true)}const u=cl(q.t/q.T,0,1),x=X(S.x),y=Y(S.y+(C[S.cur].t===2?30:52)),R=lerp(170,46,u*u)*Z;g.globalAlpha=1-ss((q.t-q.T)/.05);for(let i=0;i<2;i++){g.strokeStyle=i?(u<.6?FX_TU:'#ffe38a'):FX_TUD;g.lineWidth=Math.max(3,8*Z)*(i?1:1.9);g.beginPath();g.arc(x,y,R,0,7);g.stroke()}g.globalAlpha=1}
+/* TREFFERSTAFFEL: fxOvTreffer(art, x0,y0 -> x1,y1, n in der Gruppe, Gruppe). Der Blaster-Schuss springt als gluehende Linie, der Handbooster schickt einen Stern im Bogen, vor dem Bohrer laeuft ein Riss durch den Fels.
+   Alles bleibt duenn und kurz: man sieht hindurch auf die Strecke. Die Tonfolge steigt ueber den ganzen Overdrive */
+let fx_ovn=0;const fx_ovl={t:-9,x:0,y:0};
+function fxOvTreffer(art=fx_ovArt(),x0,y0,x1,y1,n=0,gr=0){const L=fx_ovl;if(!n||x0===undefined||x0===null){if(x0===null&&fx_uhr-L.t<.2&&L.x<x1){x0=L.x;y0=L.y}else{const p=art===0?d3_muendung():art===2?d3_spitze(1):[S.x+20,S.y+50];x0=p[0];y0=p[1]}}
+  L.t=fx_uhr;L.x=x1;L.y=y1;const k=fx_ovn++;if(!n&&art===0){fx_mst.t=0;fx_mst.R=48;fx_mst.f=fx_hsn++&3;fx_mst.l=.09;d3b.schT=fx_uhr}if(!n&&art===1){fx_hs(k&1,k&3,46,0);d3_stoss(k&1,1)}
+  fx_extra(art===2?'ovriss':art===1?'ovstern':'ric',x0,y0,art===2?.34:art===1?.2:.26,{f:x1,H:y1,g:k,a:0});
+  if(art===2){fx_ring(x1,y1,96,'#fff0c2',.05,14,1,.26);for(let i=0;i<2;i++)fx_brocken(x1+rnd(-20,20),y1+rnd(-20,20),i?'brocken':'c_beton',fx_bk()[i],rnd(.4,.62),S.vx*rnd(.3,.7),(i?-1:1)*rnd(140,420),rnd(-120,40),.55)}
+  else{fx_nachglut(x1,y1,art===1?.62:.42,1,.05,.22,art===1?k%4:0);if(art===0)fx_ring(x1,y1,58,'#fff0b8',.05,9,1,.2)}
+  ton('ovtreffer',1+art*100+Math.min(k,15))}
+function fx_ovLinien(q,u,x,y){const x2=X(q.f),y2=Y(q.H);if(q.k==='ovstern'){const v=cl(u/.45,0,1);if(v<1){const b=Math.sin(v*3.1416)*34*Z,X_=lerp(x,x2,v),Y_=lerp(y,y2,v)-b,w=cl(v-.45,0,1);fx_spur(lerp(x,x2,w),lerp(y,y2,w)-Math.sin(w*3.1416)*34*Z,X_,Y_,.5*Z,5.5*Z,.95);fx_handstern(X_,Y_,30*Z,q.g&3,Math.atan2(y2-y,x2-x),.2,1,Math.max(2,4*Z))}return}
+  // Riss: gezackt, laeuft in 60 ms ans Ziel, glueht nach und wird duenn
+  const n=8,b=cl(u*5.5,0,1),al=1-ss((u-.45)/.55),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1;g.lineJoin='miter';g.lineCap='butt';for(let i=0;i<3;i++){g.globalAlpha=al;g.strokeStyle=[F.ink,'#ffb52b','#fffbe6'][i];g.lineWidth=[13,7.5,3][i]*Math.max(.55,Z*1.25)*(1-.65*u);g.beginPath();for(let j=0;j<=n;j++){const v=j/n;if(v>b)break;const o=j&&j<n?(h01(j,q.g+3)-.5)*(j%2?1:-1)*44*Z*Math.sign(h01(j,q.g)-.3):0;g[j?'lineTo':'moveTo'](x+dx*v-dy/l*o,y+dy*v+dx/l*o)}g.stroke()}g.globalAlpha=1}
+/* ---------- KETTENTOR ---------- Riegel zerspringt: dunkler Stahl mit Rot, faellt hinter ihm zurueck. art = Kombo-Kennung oder Grund. Nach vorn fliegt nichts Grosses */
+let fx_torT=-9,fx_torN=0;function fxTorBruch(x,y,art=''){const v=S.vx,erst=fx_uhr-fx_torT>.05;if(erst){fx_torT=fx_uhr;fx_torN=0;fx_voll=0;fx_merk(x);fx_ring(S.x+60,S.y+50,260,'#ffffff',0,24,1,.4);fx_ring(S.x+60,S.y+50,190,'#ffd23f',.06,12,1,.4);stoss(160);beben(calm?.1:.2);ton('tor_bruch')}
+  // Die Strecke ruft das fuer jede Bruchstelle auf einmal: je Stelle wenige grosse Stuecke, von hinten nach vorn versetzt, in der Mitte bleibt es frei
+  const n=fx_torN++,mitte=y>RAUM[S.raum].u+120&&y<RAUM[S.raum].u+440,d=.05*(n%3);for(let i=0;i<4;i++){const q=fx_brocken(x+rnd(-90,90),y+rnd(-14,14),['blech','c_stahl','blech','splitter'][i],[FX_CO.stahlD,FX_CO.stahl,FX_CO.stahl,FX_CO.rot][i],[1.7,.9,1.3,1.4][i]*rnd(.85,1.15),v*rnd(.35,.8),(y>S.y?1:-1)*rnd(40,260)+(y>S.y?160:rnd(0,300)),i===2&&!mitte?260:rnd(-240,20),.9);q.t=0}
+  fx_funken(x,y,6,860,1,v*.4);fx_nachglut(x,y,mitte?.7:.5,.9,d,.24)}
 /* Ende einer Faehigkeit: SHATTER wirft seine Truemmer nach vorn, die anderen gehen still aus */
 function fxKraftEnde(id){if(id==='2-0'){if(fx_or.k>.3){for(let i=0;i<7;i++){const a=fx_or.a+i*.8976;fx_brocken(S.x+Math.cos(a)*80,S.y+54+Math.sin(a)*22,i%2?'brocken':'c_beton',i%2?FX_CO.erde:FX_CO.strasse,rnd(.55,.85),S.vx+rnd(700,1300),rnd(60,420),i%3?rnd(-120,60):260,.7)}fx_ring(S.x+20,S.y+52,96,'#ffffff',0,14,1,.26);ton('truemmer',1)}fx_or.k=0}else ton('aus',.5)}
 /* Zeichnet Leuchtspuren und Geschossbahnen */
-function fx_kraftLinien(q,u,x,y){const x2=X(q.f),y2=Y(q.H);g.lineCap='round';if(q.k==='leucht'){const a=cl(u*1.6-.6,0,1),b=cl(u*2.2,0,1);for(let i=0;i<3;i++){g.strokeStyle=[F.ink,'#ff9a2e','#fffbe6'][i];g.lineWidth=[8,5,2.2][i]*Math.max(.8,Z*1.7)*(q.g||1);g.beginPath();g.moveTo(lerp(x,x2,a),lerp(y,y2,a));g.lineTo(lerp(x,x2,b),lerp(y,y2,b));g.stroke()}if(u>.42)fx_handstern(x2,y2,(q.g>1?46:30)*Z,fx_hsn&3,Math.atan2(y2-y,x2-x),(u-.42)/.58)}
+function fx_kraftLinien(q,u,x,y){const x2=X(q.f),y2=Y(q.H);g.lineCap='round';if(q.k==='leucht'||q.k==='leuchtb'){const bl=q.k==='leuchtb',a=cl(u*1.6-.6,0,1),b=cl(u*2.2,0,1);for(let i=0;i<3;i++){g.strokeStyle=[F.ink,bl?'#3f7dff':'#ff9a2e',bl?'#e6f2ff':'#fffbe6'][i];g.lineWidth=[8,5,2.2][i]*Math.max(.8,Z*1.7)*(q.g||1);g.beginPath();g.moveTo(lerp(x,x2,a),lerp(y,y2,a));g.lineTo(lerp(x,x2,b),lerp(y,y2,b));g.stroke()}if(u>.42&&!bl)fx_handstern(x2,y2,(q.g>1?46:30)*Z,fx_hsn&3,Math.atan2(y2-y,x2-x),(u-.42)/.58)}
   else{const b=cl(u*5,0,1),X_=lerp(x,x2,b),Y_=lerp(y,y2,b),al=1-ss((u-.3)/.7);for(let i=0;i<3;i++){g.globalAlpha=al*[.45,.8,1][i];g.strokeStyle=['#ff6a1a','#ffc52b','#ffffff'][i];g.lineWidth=[15,8,3.4][i]*Z*(1-.6*u)*1.5;g.beginPath();g.moveTo(x,y);g.lineTo(X_,Y_);g.stroke()}g.globalAlpha=1;if(u<.3){const r=20*Z;g.fillStyle='#fffbe6';g.strokeStyle=F.ink;g.lineWidth=5*Z;g.beginPath();for(let i=0;i<12;i++){const a=i*.5236+u*30,l=i%2?r*.5:r;g.lineTo(X_+Math.cos(a)*l,Y_+Math.sin(a)*l)}g.closePath();g.stroke();g.fill()}}g.lineCap='butt'}
 /* Uhr der Kombo, laeuft auch im Zeitstopp */
 function fx_kSchritt(dt){if(dt>0){const d=S.y-fx_yAlt;fx_yAlt=S.y;fx_vyE+=((Math.abs(d)<400?d/dt:0)-fx_vyE)*(1-Math.exp(-dt*40))}
@@ -3559,10 +3703,10 @@ function fx_kSchritt(dt){if(dt>0){const d=S.y-fx_yAlt;fx_yAlt=S.y;fx_vyE+=((Math
 /* Meteor und Bohrkreisel: gluehende Huelle um ihn, solange er auf den Boden zurast */
 /* Langer gezackter Tempo-Schweif, folgt seiner echten Bahn. Farbe und Laenge nach Stufe */
 const FX_SN=17,fx_sx=new Float32Array(FX_SN),fx_sy=new Float32Array(FX_SN),fx_tx=new Float32Array(FX_SN),fx_ty=new Float32Array(FX_SN);
-function fx_keil(){const p=d3_spitze(),a=-(S.bw||0)*RAD*.7,fl=Math.floor(fx_uhr*30);g.save();g.translate(p[0],p[1]);g.rotate(a);for(let q=0;q<3;q++){g.fillStyle=['#ff6a10','#ffc53a','#fff7dc'][q];g.beginPath();for(const v of[-1,1]){const k=[1,.72,.42][q],l=(118+34*h01(fl,v+2)+8*fx_K.st)*Z*k,b=(44+3*fx_K.st)*Z*k;g.moveTo(24*Z*k,0);g.quadraticCurveTo(-4*Z,v*b*.55,-l,v*b*(1.05+.1*h01(fl,v+5)));g.quadraticCurveTo(-l*.35,v*b*.62,-10*Z*k,v*5*Z*k)}g.fill()}g.restore()}
+function fx_keil(){const p=d3_spitze(),a=-(S.bw||0)*RAD*.7,fl=Math.floor(fx_uhr*30);g.save();g.translate(p[0],p[1]);g.rotate(a);for(let q=0;q<3;q++){g.fillStyle=['#2458d8','#8fc0ff','#ffffff'][q];g.beginPath();for(const v of[-1,1]){const k=[1,.72,.42][q],l=(118+34*h01(fl,v+2)+8*fx_K.st)*Z*k,b=(44+3*fx_K.st)*Z*k;g.moveTo(24*Z*k,0);g.quadraticCurveTo(-4*Z,v*b*.55,-l,v*b*(1.05+.1*h01(fl,v+5)));g.quadraticCurveTo(-l*.35,v*b*.62,-10*Z*k,v*5*Z*k)}g.fill()}g.restore()}
 function fx_schild(mx,my){if(S.kraft&&S.kraft.id==='0-2'&&!S.reise&&C[S.cur].t===2&&st==='play'){if(S.zwang>.1)fx_keil();return}if(S.kraft&&S.kraft.id==='0-2')return;const K=fx_K,Kr=S.kraft,to=Kr&&Kr.id==='0-2'&&!S.reise&&C[S.cur].t===2,me=(K.an||Kr)&&S.reise&&K.id==='1-2'&&K.auf&&!K.ein&&fx_vyE<-300;if(!to&&!me||st!=='play')return;const e=to?.8+.06*Math.sin(fx_uhr*40):ss(K.k/.1),P=FX_HEISS[K.st-1],a=to?Math.atan2(-fx_vyE*.5,Math.max(300,S.vx)):Math.atan2(-fx_vyE,S.vx),ta=Math.floor(fx_uhr*30),R=(to?42:60+3*K.st)*Z*e;g.save();if(to)g.translate(mx+Math.cos(a)*34*Z,my-26*Z+Math.sin(a)*34*Z);else g.translate(mx+Math.cos(a)*18*Z,my-48*Z+Math.sin(a)*18*Z);g.rotate(a);g.lineJoin='round';if(to)g.globalAlpha=.9;
   for(let q=0;q<4;q++){const m=[1.14,1,.84,.64][q]*R;g.fillStyle=P[q];g.beginPath();for(let i=0;i<=8;i++){const w=-1.5+i*.375;g.lineTo(Math.cos(w)*m*1.12,Math.sin(w)*m)}for(let i=0;i<=6;i++){const u=i/6,v=lerp(1,-1,u),z=i%2?2.1+1.3*h01(i+q,ta):1.15+.3*h01(i,ta);g.lineTo(-m*z*(1-.25*Math.abs(v)),m*.96*v)}g.closePath();if(!q){g.strokeStyle=F.ink;g.lineWidth=9*Z;g.stroke()}g.fill()}g.restore()}
-function fx_schweif(mx,my){const K=fx_K;if(st==='menu'||K.pn<1)return;const feu=K.sw>=.03&&(K.id==='1-2'||K.id==='0-2');if(feu)fx_schweif_(mx,my,K.st,(230+46*K.st)*Math.min(1,.15+K.sw),(22+2.6*K.st)*(.35+.65*K.sw),Math.min(1,K.sw*2.2));else if(fx_en>.03&&!S.stern)fx_schweif_(mx,my,fx_ovK>.3||fx_stu>4?5:4,lerp(150,350,fx_ovK)*(.25+.75*fx_en),lerp(12.5,25,Math.max(fx_ovK,fx_stu>4?.5:0))*(.4+.6*fx_en),Math.min(1,fx_en*2))}
+function fx_schweif(mx,my){const K=fx_K;if(st==='menu'||K.pn<1)return;const feu=K.sw>=.03&&(K.id==='1-2'||K.id==='0-2');if(feu)fx_schweif_(mx,my,K.id==='0-2'?6:K.st,(230+46*K.st)*Math.min(1,.15+K.sw),(22+2.6*K.st)*(.35+.65*K.sw),Math.min(1,K.sw*2.2));else if(fx_en>.03&&!S.stern)fx_schweif_(mx,my,fx_ovK>.3||fx_stu>4?5:4,lerp(150,350,fx_ovK)*(.25+.75*fx_en),lerp(12.5,25,Math.max(fx_ovK,fx_stu>4?.5:0))*(.4+.6*fx_en),Math.min(1,fx_en*2))}
 function fx_schweif_(mx,my,s,L,W,al){const K=fx_K,h=(C[S.cur].t===2?30:46)*Z,P=FX_HEISS[s-1];L*=Z;W*=Z;const ta=Math.floor(fx_uhr*26);
   // Bahn in gleich lange Stuecke teilen
   let i=0,ax=mx,ay=my-h,rest=0,n=0,da=0;const step_=L/(FX_SN-1);fx_sx[0]=ax;fx_sy[0]=ay;n=1;let dx=-1,dy=0;
@@ -3575,7 +3719,7 @@ function fx_schweif_(mx,my,s,L,W,al){const K=fx_K,h=(C[S.cur].t===2?30:46)*Z,P=F
     for(const v of[-1,1])for(let r_=0;r_<nz*2;r_++){const e=v<0?r_:nz*2-1-r_,j=(e>>1)+fr-1,z=h01((e>>1)-ga+q*7,v>0?5:0),z2=h01((e>>1)-ga+q*3,v>0?8:2),lang=1.3+2.5*z*z,f=Math.max(0,j)*1.45+(e%2?lang:0),u=cl(f/bis,0,1),b=br*(.34+.72*Math.sin(Math.min(1,u*1.5+.1)*1.571))*(1-u*u)**.6*(e%2?.62+.75*z2:.5);ort(Math.min(f,bis),b*v);if(v<0&&r_===nz*2-1)ort(bis,0)}
     g.closePath();g.fill()}
   // Loses Feuer und duenne Tempolinien neben der Bahn
-  g.fillStyle=s>3?'#ffe27a':'#ffb52b';g.beginPath();for(let j=0;j<5+s*2;j++){const c=ta+j*3,z=Math.floor(c/5),p=(c%5)/5,f=Math.min(m-.01,(.08+.72*h01(j,z)+.2*p)*m),j0=Math.floor(f),w=f-j0,v=h01(j,z+3)>.5?1:-1,b=W*(1.25+1.5*h01(j,z+7))*v,X_=lerp(fx_sx[j0],fx_sx[j0+1],w)-fx_ty[j0]*b,Y_=lerp(fx_sy[j0],fx_sy[j0+1],w)+fx_tx[j0]*b,l=(34+46*h01(j,2))*Z*(1-p*.5),d=2.6*Z*(1-p*.5),tx=fx_tx[j0],ty=fx_ty[j0];g.moveTo(X_,Y_);g.lineTo(X_+tx*l*.4-ty*d,Y_+ty*l*.4+tx*d);g.lineTo(X_+tx*l,Y_+ty*l);g.lineTo(X_+tx*l*.4+ty*d,Y_+ty*l*.4-tx*d)}g.fill();
+  g.fillStyle=s>5?'#bfe0ff':s>3?'#ffe27a':'#ffb52b';g.beginPath();for(let j=0;j<5+s*2;j++){const c=ta+j*3,z=Math.floor(c/5),p=(c%5)/5,f=Math.min(m-.01,(.08+.72*h01(j,z)+.2*p)*m),j0=Math.floor(f),w=f-j0,v=h01(j,z+3)>.5?1:-1,b=W*(1.25+1.5*h01(j,z+7))*v,X_=lerp(fx_sx[j0],fx_sx[j0+1],w)-fx_ty[j0]*b,Y_=lerp(fx_sy[j0],fx_sy[j0+1],w)+fx_tx[j0]*b,l=(34+46*h01(j,2))*Z*(1-p*.5),d=2.6*Z*(1-p*.5),tx=fx_tx[j0],ty=fx_ty[j0];g.moveTo(X_,Y_);g.lineTo(X_+tx*l*.4-ty*d,Y_+ty*l*.4+tx*d);g.lineTo(X_+tx*l,Y_+ty*l);g.lineTo(X_+tx*l*.4+ty*d,Y_+ty*l*.4-tx*d)}g.fill();
   g.globalAlpha=1;g.lineCap='butt'}
 /* Feuersaeule aus dem Loch (2-1) */
 function fx_feuersaeule(q,u,x){const P=FX_HEISS[cl(q.g,1,5)-1],e=1-(1-Math.min(1,u*3.6))**3,h=q.H*e*Z,w0=(66+7*q.g)*Z*(1-u)**.6,ta=Math.floor(q.t*28),y=Y(q.y);if(u>=1||h<4)return;for(let i=-1;i<4;i++){const w=w0*(i<0?1.55:[1.35,1,.66,.34][i]),H=h*(i<0?1.03:[1,.93,.82,.66][i]),y0=-H*ss((u-.45)/.5)*.9;g.fillStyle=i<0?F.ink:P[i];g.beginPath();g.moveTo(x-w*1.3,y+y0);for(let j=1;j<=6;j++){const v=j/6;g.lineTo(x-w*(1-v*.62)*(.8+.5*h01(j+i,ta)),y+y0-(H+y0)*v*.96);g.lineTo(x-w*(1-v*.62)*.6,y+y0-(H+y0)*v)}g.lineTo(x,y-H*1.07);for(let j=6;j>=1;j--){const v=j/6;g.lineTo(x+w*(1-v*.62)*.6,y+y0-(H+y0)*v);g.lineTo(x+w*(1-v*.62)*(.8+.5*h01(j+i+9,ta)),y+y0-(H+y0)*v*.96)}g.lineTo(x+w*1.3,y+y0);g.fill()}}
@@ -3623,7 +3767,7 @@ const TO_K={
  einschuss(){to_r('bandpass',1500,480,.9,.1,.34);for(let i=0;i<3;i++)to_r('bandpass',2600-i*420,1500,3,.03,.12,.05+i*.045)},
  /* Handbooster: Luftstoss, knackender Funke, kurzer warmer Schlag. Acht Fassungen, nie zweimal dieselbe hintereinander */
  handstoss(v){let n=Math.floor(Math.random()*8);if(n===TO.hv)n=(n+1+Math.floor(Math.random()*6))%8;TO.hv=n;const[a,b,c,d,e]=[[520,1900,3900,132,.13],[640,1500,4600,118,.11],[430,2300,3300,148,.12],[760,1300,5200,124,.10],[580,2100,4200,110,.14],[480,1700,3000,156,.11],[700,2500,4800,128,.10],[400,1400,3600,140,.13]][n],k=.9*v;
-  to_r('bandpass',a,b,.75,e,.95*k,0,{an:.006});to_o(d,d*.46,.095,.66*k,'triangle',0,{satt:1});to_r('highpass',c,c*.7,.8,.022,.62*k,.003);if(n%2)to_r('bandpass',c*.8,c*.6,4,.014,.22*k,.03);if(n%3===0)to_r('bandpass',c*1.1,c*.8,4,.012,.16*k,.048)},
+  to_r('bandpass',a,b,.75,e,.95*k,0,{an:.006});to_o(d,d*.46,.095,.5*k,'triangle',0,{satt:1});to_r('highpass',c,c*.7,.8,.022,.8*k,.003);to_r('bandpass',1500+60*n,760,1.1,.08,1.7*k,.002);to_o(d*4.2,d*2.1,.07,.5*k,'square',.002,{tp:2800,tp1:800});if(n%2)to_r('bandpass',c*.8,c*.6,4,.014,.22*k,.03);if(n%3===0)to_r('bandpass',c*1.1,c*.8,4,.012,.16*k,.048)},
  sprung(){TO_K.absprung()},
  umlenken(){to_r('bandpass',1900,2700,4,.03,.3);to_o(210,330,.06,.16,'square',0,{tp:1500,satt:1})},
  bohran(){to_o(70,300,.2,.10,'sawtooth',.05,{tp:500,tp1:1500,an:.09});to_r('bandpass',500,1900,1.2,.22,.18,.05,{an:.1})},
@@ -3657,8 +3801,23 @@ const TO_K={
  abprall(n){const h=to_h([0,2,4,7,9,12,14,16][Math.min(7,n|0)]);to_o(1500*h,560*h,.17,.17,'triangle');to_o(1180*h,1260*h,.2,.09,'sine',.02);to_r('highpass',4200,2600,.8,.04,.2)},
  truemmer(v){for(let i=0;i<4;i++)to_r('bandpass',1500-i*230,500,1.3,.1,.34*v,i*.045,{satt:i?0:1});to_o(170,60,.16,.3*v,'triangle',0,{satt:1})},
  /* KLANGHOEHEPUNKT: die drei Geraete rasten kurz nacheinander ein (steigend), Luft weg, dann ein breiter Schlag mit offenem Akkord, der nach oben aufreisst */
- overdrive(){mu_tief(.42,.16,.45);to_leise(.3,.12);TO.laut=true;for(const[i,h]of[0,5,12].entries())to_ein(i*.045,.8,to_h(h));const K=.13;to_o(140,30,.7,1.15,'sine',K,{satt:1,w:1,fd:.28});to_r('lowpass',6500,170,.6,.6,1,K,{satt:1,w:1});to_o(294,82,.24,.5,'sawtooth',K,{tp:2600,tp1:300,satt:1,w:1});
+ overdrive(a=1){const vor=ac.currentTime-(TO.letzt.ovhalt??-9)<.3,K=vor?.005:.13;mu_tief(.42,K+.06,.45);to_leise(.3,K);TO.laut=true;if(!vor)for(const[i,h]of[0,5,12].entries())to_ein(i*.045,.8,to_h(h));
+  if(a===1){to_r('bandpass',3000,900,1,.1,.6,K,{w:1});to_o(420,90,.12,.5,'square',K,{tp:3000,tp1:400,satt:1})}else if(a===2)to_r('bandpass',620,3400,.8,.42,.5,K,{an:.02,w:1});else{to_metall(300,.2,.16,K,4);for(let i=0;i<4;i++)to_r('bandpass',2200-i*260,1200,2.4,.04,.36,K+.05+i*.05)}
+ to_o(140,30,.7,1.15,'sine',K,{satt:1,w:1,fd:.28});to_r('lowpass',6500,170,.6,.6,1,K,{satt:1,w:1});to_o(294,82,.24,.5,'sawtooth',K,{tp:2600,tp1:300,satt:1,w:1});
   for(const[i,h]of[0,7,12,16,19].entries())to_o(196*to_h(h),196*to_h(h),.95,.13-.012*i,'sawtooth',K+.02*i,{tp:900,tp1:5200,an:.05,w:1});to_r('bandpass',600,5200,.9,.8,.28,K+.04,{an:.35});TO.laut=false},
+ /* 70 ms davor: die Welt wird leise, es rastet trocken ein */
+ ovhalt(){mu_tief(.3,.09,.3);to_leise(.2,.08);TO.laut=true;to_ein(0,1.1,to_h(12));to_r('bandpass',2600,600,1.4,.07,.3,0,{an:.055,w:1});TO.laut=false},
+ /* Trefferstaffel: jede Reaktion eine Stufe hoeher, der Anschlag klingt nach dem Geraet. n = 1 + 100*Geraet + Stufe */
+ ovtreffer(n){const a=(n/100)|0,k=(n-1)%100,h=to_h([0,3,5,7,10,12,15,17,19,22,24,27,24,27,29,27][k]),f=330*h;if(a===0){to_r('bandpass',3400,2200,2.4,.03,.4);to_o(f*2.1,f,.05,.2,'square',0,{tp:4200,tp1:1500})}else if(a===1){to_r('bandpass',900,2600,1,.07,.4,0,{an:.008});to_o(190,80,.07,.3,'triangle',0,{satt:1})}else{to_r('bandpass',1900,900,1.4,.08,.85);to_o(140,60,.1,.34,'triangle',0,{satt:1})}
+  to_o(f,f,.2,.24,'triangle',.006,{w:1});to_o(f*2,f*2,.09,.07,'sine',.006)},
+ /* KETTENTOR: Schienen fahren ein und rasten | Klack = hier kommt gleich der Riegel | Riegel schlaegt zu | Bruch | Weg frei */
+ tor_ein(){to_r('lowpass',420,900,.9,.55,.5,0,{satt:1,an:.12});to_o(62,88,.5,.4,'sawtooth',0,{satt:1,tp:420,tp1:700,an:.1});for(const a of[.46,.60]){to_metall(196,.26,.16,a,4);to_o(130,52,.16,.6,'triangle',a,{satt:1,w:1});to_r('bandpass',2400,1100,1.6,.05,.4,a)}},
+ tor_klack(){for(const[a,f]of[[0,1],[.11,1.19],[.42,1],[.53,1.19]]){to_r('bandpass',2900*f,2100*f,4,.03,.62,a,{w:1});to_o(520*f,470*f,.07,.26,'square',a,{tp:3200,tp1:1400,w:1});to_o(170,120,.05,.24,'triangle',a,{satt:1})}},
+ tor_zu(){to_r('bandpass',500,2400,1,.12,.34,0,{an:.09});const K=.1;to_o(150,40,.26,.8,'triangle',K,{satt:1,w:1});to_metall(262,.34,.2,K,4);to_r('lowpass',3600,300,.8,.16,.6,K,{satt:1,w:1})},
+ tor_bruch(){mu_tief(.56,.1,.34);to_r('highpass',2600,1500,.7,.08,.6,0,{w:1});to_o(196,44,.34,.9,'square',0,{tp:2200,tp1:200,satt:1,w:1});to_r('lowpass',4200,180,.7,.4,.8,0,{satt:1,w:1});to_metall(349,.5,.2,.01,4);for(let i=0;i<5;i++)to_metall([620,480,700,540,410][i],.09,.09-.01*i,.12+i*.07+Math.random()*.02,2)},
+ tor_offen(){to_r('bandpass',600,2200,1,.34,.26,0,{an:.16});to_ein(.06,.7,1.2);for(const[i,h]of[0,7,12].entries())to_o(294*to_h(h),294*to_h(h),.36,.13,'triangle',.12+i*.07)},
+ /* Alte Bestweite ueberquert: helle Goldtoene, der letzte steht. Einmal je Lauf */
+ rekord(){to_leise(.5,.2);TO.laut=true;for(const[i,h]of[0,4,7,12].entries()){const f=784*to_h(h);to_o(f,f,i<3?.16:.6,.2,'triangle',i*.075,{w:1});to_o(f*2.01,f*2,.12,.06,'sine',i*.075)}to_r('highpass',5200,7000,.7,.4,.1,.22,{an:.05});to_o(196,196,.4,.24,'triangle',.225,{satt:1});TO.laut=false},
  /* Danach klares Ausklingen: der Akkord faellt weich, ein letztes Einrasten */
  overdriveaus(){for(const[i,h]of[12,7,0].entries())to_o(196*to_h(h),194*to_h(h),.34,.09,'triangle',i*.09,{tp:2200,tp1:500});to_r('lowpass',2400,240,.8,.45,.16);to_ein(.3,.45,.8)},
  /* Kette vorbei: zwei leise, fallende Glieder. Kein Vorwurf */
@@ -3713,15 +3872,15 @@ function to_leise(k,d){const t=ac.currentTime,q=TO.duck&&TO.duck.gain;if(!q)retu
 /* Helles Kettenglied: Anschlag und kurzer Nachklang bei f */
 function to_ein_(a,f,v){to_r('bandpass',f*3,f*2.6,5,.02,.5*v,a,{w:1});to_o(f,f*.99,.13,v*.8,'triangle',a,{w:1});to_o(f*2.76,f*2.7,.06,v*.26,'square',a,{tp:6500,w:1});to_o(f*.5,f*.48,.04,v*.4,'square',a,{tp:2400,satt:1})}
 /* Gleiche Klaenge nicht oefter als alle paar Millisekunden */
-const TO_PAUSE={gestein_warn:.3,laser_laden:.4,laser_an:.12,stachel_warn:.2,strom_warn:.2,tor_auf:.4,praezise:.05,sprengfass:.08,mut:.1,warnung:.3,huepfer:.1,strom:.3,schritt:.05,wand:.12,durchbruch:.1,geschuetz:.04,luftstoss:.15,mutter:.09,treffer:.05,rueckschuss:.1,handstoss:.05,bohrkontakt:.16,bohraus:.2,bohrein:.2,riss:.04,lichtsplitter:.03,chance:.25,bruch:.09,erde:.09,landung:.08,schub:.05,fenster:.2,presse:.3,ziel:.24,wechsel:.05};
+const TO_PAUSE={ovtreffer:.035,ovhalt:.3,tor_ein:.5,tor_klack:.3,tor_zu:.2,tor_bruch:.15,tor_offen:.5,rekord:2,gestein_warn:.3,laser_laden:.4,laser_an:.12,stachel_warn:.2,strom_warn:.2,tor_auf:.4,praezise:.05,sprengfass:.08,mut:.1,warnung:.3,huepfer:.1,strom:.3,schritt:.05,wand:.12,durchbruch:.1,geschuetz:.04,luftstoss:.15,mutter:.09,treffer:.05,rueckschuss:.1,handstoss:.05,bohrkontakt:.16,bohraus:.2,bohrein:.2,riss:.04,lichtsplitter:.03,chance:.25,bruch:.09,erde:.09,landung:.08,schub:.05,fenster:.2,presse:.3,ziel:.24,wechsel:.05};
 /* Vibration nur auf Geraeten, die es koennen (iPhone-Safari kann es nicht). Feste Folgen in ms */
-const TO_V={overdrive:[20,60,70],sprengfass:22,zurueck:[14,40,14,40,40],verlust:[45,30,25],einschlag:[50],durchbruch:26,ende:[90,40,140]},to_vib=(name,s)=>{if(!navigator.vibrate||calm||!load('kk-vib',1))return;const m=name==='kombo'?[10,Math.round(FX_KZ*1000)-10,40+16*s,20,20+10*s]:TO_V[name];if(!m)return;const t=performance.now();if(t-TO.vib<90&&name!=='kombo'&&name!=='verlust'&&name!=='ende')return;TO.vib=t;try{navigator.vibrate(m)}catch{}};
+const TO_V={overdrive:55,tor_bruch:40,sprengfass:22,zurueck:[14,40,14,40,40],verlust:[45,30,25],einschlag:[50],durchbruch:26,ende:[90,40,140]},to_vib=(name,s)=>{if(!navigator.vibrate||calm||!load('kk-vib',1))return;const m=name==='kombo'?[10,Math.round(FX_KZ*1000)-10,40+16*s,20,20+10*s]:TO_V[name];if(!m)return;const t=performance.now();if(t-TO.vib<90&&name!=='kombo'&&name!=='verlust'&&name!=='ende')return;TO.vib=t;try{navigator.vibrate(m)}catch{}};
 function ton(name,staerke=1){const f=TO_K[name];if(!f)return;to_vib(name,staerke);if(!sound||!ac||ac.state!=='running'||!to_start())return;const t=ac.currentTime,p=TO_PAUSE[name]||0;if(t-(TO.letzt[name]??-9)<p)return;TO.letzt[name]=t;TO.laut=false;if(TO_VOR[name])to_schLeise(TO_VOR[name],.22);try{f(name==='kombo'||name==='einschlag'?cl(Math.round(staerke),1,5):name==='wechsel'||name==='fang'?[1.12,1,.84][C&&C[S.cur]?C[S.cur].t:0]:staerke)}catch{}TO.laut=false}
 /* ---------- SCHRITTE: Daniels elf Aufnahmen (SCHRITTE, von build.py eingebettet) ----------
    Ein Teppich unter allem. Eigener Weg HINTER dem Kompressor: ein Schritt kann ihn nie ausloesen, also pumpt nichts. Warntoene, Schuss und Knall druecken den Teppich kurz weg (TO_VOR, to_leise).
    Zwei Gruppen: 0 ferner Fuss, hellere Aufnahmen, leiser | 1 naher Fuss, vollere. So hoert man links und rechts, und bei 8 Kontakten je Sekunde zaehlt das Ohr nur jeden zweiten.
    Faerbung: zwei schmale Resonanzen (Blech), auf Containerdaechern staerker. Laut = TO_SCH.v, bei Tempo leiser und kuerzer */
-const TO_SCH={v:.36,fuss:[.74,1],gr:[[0,1,2,4,7],[3,5,6,8,9,10]],tempo:[560,1500,.62],over:.2},TO_VOR={chance:.4,warnung:.5,laser_laden:.45,laser_an:.35,stachel_warn:.35,strom_warn:.35,gestein_warn:.45,presse:.5,ziel:.4,rueckschuss:.3,geschuetz:.6,sprung:.5,treffer:.6,mutter:.8};
+const TO_SCH={v:.36,fuss:[.74,1],gr:[[0,1,2,4,7],[3,5,6,8,9,10]],tempo:[560,1500,.62],over:.2},TO_VOR={tor_klack:.3,tor_zu:.4,rekord:.4,chance:.4,warnung:.5,laser_laden:.45,laser_an:.35,stachel_warn:.35,strom_warn:.35,gestein_warn:.45,presse:.5,ziel:.4,rueckschuss:.3,geschuetz:.6,sprung:.5,treffer:.6,mutter:.8};
 function to_schBau(){const f=(t,F_,Q,g_)=>{const a=ac.createBiquadFilter();a.type=t;a.frequency.value=F_;a.Q.value=Q;if(g_!==undefined)a.gain.value=g_;return a},ein=f('highpass',110,.6),aus=ac.createGain(),m=ac.createGain();ein.connect(aus);m.gain.value=.5;for(const[F_,Q]of[[1720,9],[2840,11]]){const b=f('bandpass',F_,Q);ein.connect(b);b.connect(m)}m.connect(aus);aus.connect(TO.haupt);TO.schE=ein;TO.schA=aus;TO.schM=m;TO.schN=null;
   if(TO.sch||typeof SCHRITTE==='undefined')return;TO.sch=[];SCHRITTE.forEach((u,i)=>{try{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let j=0;j<b.length;j++)a[j]=b.charCodeAt(j);const p=ac.decodeAudioData(a.buffer,q=>{TO.sch[i]=q},()=>{});if(p&&p.catch)p.catch(()=>{})}catch{}})}
 function to_schLeise(k,d){const q=TO.schA&&TO.schA.gain;if(!q)return;const t=ac.currentTime;q.cancelScheduledValues(t);q.setTargetAtTime(k,t,.008);q.setTargetAtTime(1,t+d,.09)}
@@ -4440,9 +4599,19 @@ function d3_reise(R,t){const w=time,z=Math.sin,u=cl((R.t-(R.halt||0))/Math.max(.
   else{const e=ss((u-.62)/.3);p=d3_mix(L.auf,{...d3_bein(D3_SINK,1)},e);p.r+=4*z(w*13)*(1-e)}                                             // hoch durch die Platte
   return[p,'reise',38,.82]}
 /* Kraftpose zu Beginn des Overdrive: Brust auf, Arme und Beine reissen auseinander, alle drei Geraete sichtbar */
+/* OVERDRIVE: Das zuletzt gewaehlte Geraet bestimmt die Silhouette, nur dieses ist zu sehen. a = 0 Blaster | 1 Handbooster | 2 Bohrer.
+   Auftakt (OVA3): er stemmt sich hinein. Fahrt (OVF): Handbooster beide Haende nach hinten, Koerper flach wie ein Pfeil | Bohrer als Torpedo. Der Blaster RENNT mit vorgestreckter Waffe, denn er ist am Boden */
+const D3_OVA3=[d3_h({cy:48,r:-4,gi:34,le:20,ko:2,kg:12,st:1.1,py:-3,f1x:-19,f1y:9,f1a:44,f1z:4,k1:.3,f2x:17,f2y:12,f2a:-8,f2z:4,k2:.6,h1x:-19,h1y:4,h1z:14,e1:.7,h2x:25,h2y:3,h2z:0,e2:.1,as:1.16,ga:2}),
+ d3_h({cy:50,r:-18,gi:36,le:-14,ko:-16,kg:14,st:1.12,py:2,f1x:-17,f1y:9,f1a:52,f1z:5,k1:.3,f2x:7,f2y:22,f2a:14,f2z:5,k2:.6,h1x:-20,h1y:-9,h1z:15,e1:.5,h2x:-13,h2y:-15,h2z:16,e2:.5,as:1.2,nz1:1.6,nz2:1.6,fi:.5}),
+ d3_h({cy:48,r:-40,gi:30,le:2,ko:-28,kg:22,st:1.1,f1x:-18,f1y:8,f1a:56,f1z:5,k1:.2,f2x:12,f2y:20,f2a:24,f2z:5,k2:.6,bx:28,by:-10,bz:8,as:1.34})],
+ D3_OVF=[null,
+ d3_h({cy:50,r:-66,gi:32,le:2,ko:-38,kg:22,st:1.14,f1x:-15,f1y:8,f1a:60,f1z:4,k1:.2,f2x:3,f2y:16,f2a:54,f2z:5,k2:.3,h1x:-17,h1y:-17,h1z:13,e1:.4,h2x:-7,h2y:-20,h2z:17,e2:.4,as:1.2,nz1:1.7,nz2:1.7,fi:.6}),
+ d3_h({cy:48,ox:0,oy:0,r:-80,gi:27,le:-2,ko:-46,kg:26,st:1.14,f1x:-13,f1y:5,f1a:64,f1z:2,k1:.1,f2x:9,f2y:11,f2a:56,f2z:3,k2:.3,bx:27,by:-9,bz:6,as:1.3})];
 const D3_OVA=d3_h({cy:50,r:12,gi:58,le:-16,ko:-16,kg:8,st:1.12,py:3,f1x:-16,f1y:9,f1a:34,f1z:9,k1:.7,f2x:18,f2y:14,f2a:-14,f2z:8,k2:.7,h1x:-14,h1y:12,h1z:20,e1:.5,h2x:20,h2y:14,h2z:16,e2:.4,as:1.1,ga:42,bx:14,by:-22,bz:15,ba:20});
 /* Haltung, solange eine Faehigkeit laeuft. null = normale Haltung */
-function d3_kraft(t){const w=time,z=Math.sin,K=S.kraft,L=D3_RE;if(S.over>0){const e=ss((fx_ovT-.2)/.16);if(e<=0)return[{...D3_OVA,py:3+1.2*z(w*60)},'overan',60,.62];const p=e<1?d3_mix(D3_OVA,L.over,e):{...L.over},k=cl(hd.vy/900,-1,1);p.r+=18*k+2*z(w*11);p.f1x+=2*z(w*23);p.f2x+=2*z(w*23+2);p.kr=3*z(w*7);p.ba+=14*k+(t===2?(S.bw||0):0);return[p,'over',20,.7]}
+function d3_kraft(t){const w=time,z=Math.sin,K=S.kraft,L=D3_RE;if(S.over>0){const a=fx_ovArt(),V=D3_OVA3[a],e=ss((fx_ovT-.14)/.16),aus=ss((.5-S.over)/.45);let p;if(e<=0){p={...V};p.py+=1.1*z(w*60);if(a===2)p.ba=S.bw||0;return[p,'overan',60,.62]}
+    if(a===0){if(!S.gr)return null;p=d3_federn(d3_lauf(S.ph||0,1,true,S.vx),d3b.boT,d3b.boK);p.r-=9*(1-aus);p.le+=6*(1-aus);p.ko-=5;p.h2x+=6;p.h2y+=4;p.as=1.08;const q=fx_uhr-(d3b.schT??-9);if(q<.09){const k=(1-q/.09)**2;p.h2x-=9*k;p.rt-=8*k}if(e<1)p=d3_mix(V,p,e);return[p,'overlauf',40,.85]}
+    const F_=D3_OVF[a],k=cl(hd.vy/900,-1,1);p=e<1?d3_mix(V,F_,e):{...F_};p.f1x+=2*z(w*23);p.f2x+=2*z(w*23+2);p.kr=3*z(w*7);if(a===1){p.r+=24*k+2*z(w*11);p.h1y+=1.2*z(w*61);p.h2y+=1.2*z(w*67)}else{p.ba=(S.bw||0)*.8;p.r+=(S.bw||0)*.6;p.oy+=1.1*z(w*40);p.bx+=.8*z(w*71)}return[p,'over',24,.72]}
   if(!K)return null;
   if(K.id==='0-2'&&t===2){const p={...L.torpedo};p.ba=(S.bw||0)*.7;p.r+=(S.bw||0)*.5;p.oy+=1.1*z(w*40);p.bx+=.8*z(w*71);p.gi+=5*z(w*9);return[p,'torpedo',26,.8]}
   if(K.id==='1-0'&&t===0&&!S.gr){const p={...L.gleitschuss},q=fx_uhr-(d3b.schT??-9);p.h1y+=1.5*z(w*9);p.f1y+=1.5*z(w*6);if(K.wz!==undefined)p.ga=K.wz;if(q<.12){const k=(1-q/.12)**2;p.h2x-=9*k;p.rt-=9*k;p.le-=6*k}return[p,'kreuz',30,.72]}
@@ -4476,7 +4645,7 @@ function d3_schritt(dt,t){const H=d3b,[z,key,om,da]=d3_ziel(t),e=k=>1-Math.exp(-
   if(t!==H.lt){H.lt=t;for(const k of['pi','ha','bo'])H[k]=H[k+'v']=0}
   const lebt=st!=='dead'&&st!=='end',da_=lebt&&!(fx_K.an&&fx_K.t<D3_FANG[0])&&!(fx_V.t<D3_FANG[1])&&!(fx_W.t<D3_FANG[2]),zi=(k,z_,g_=30)=>{H[k+'v']??=0;H[k+'v']+=((z_-H[k])*g_*g_-H[k+'v']*g_*1.05)*Math.min(dt,.02);H[k]=Math.max(0,H[k]+H[k+'v']*Math.min(dt,.02));if(!da_||!z_&&H[k]<.03){H[k]=0;H[k+'v']=0}};
   if(da_&&!H.da&&H.p){H.fangT=0;H.ruck=1;const V=H.k;if(t===1){V.h1y+=220;V.h2y+=220;V.le-=160;V.py+=70}else if(t===2){V.bx-=160;V.le-=180;V.px-=60}else{V.h2y-=190;V.ga+=600}}H.da=da_;H.fangT=(H.fangT??9)+dt;
-  const ov=S.over>0&&st==='play',kr=S.kraft&&S.kraft.id;H.ov=ov;zi('pi',da_&&(t===0||ov)?1:0);zi('ha',da_&&(t===1||ov||kr==='1-0'&&t===0&&!S.gr)?1:0);zi('bo',da_&&(t===2||ov)?1:0);
+  const ov=S.over>0&&st==='play',kr=S.kraft&&S.kraft.id,ta=ov?fx_ovArt():t;H.ov=ov;zi('pi',da_&&ta===0?1:0);zi('ha',da_&&(ta===1||kr==='1-0'&&t===0&&!S.gr)?1:0);zi('bo',da_&&ta===2?1:0);
   // Bohrer: dreht unter Last schwer, in Luft laeuft er aus. Kolben stoesst, die Spitze glueht kurz
   {const an=t===2&&st==='play'&&!S.reise||kr==='0-2',ma=an&&S.stoff&&S.stoff!=='luft'?(S.stoff==='erde'?.62:1):0;H.bk=(H.bk||0)+((ma?1:0)-(H.bk||0))*e(ma?26:16);const l=S.bw||0;H.bl=(H.bl||0)+(l-(H.bl||0))*e(9);S.ph2=(S.ph2||0)+dt*(8+9*H.bk)*(H.bk>.05?1:.3);
    H.dv=(H.dv||0)+(((ma?1150-420*ma:S.flug?150:an?620:ov?900:st==='menu'?120:0)+(S.reise&&t===2?700:0))-(H.dv||0))*e(ma?14:S.flug?3.4:5);H.dr=(H.dr+dt*H.dv)%36000;H.kb=an||ov?Math.sin(time*(ma?46:20))*(ma||.28):0;H.hz=(H.hz||0)+((ma>.7?.85+.15*Math.sin(time*31):ma?.34:kr==='1-2'||kr==='0-2'||S.reise&&S.reise.perf&&t===2?.8:ov?.35:0)-(H.hz||0))*e(ma?12:5)}
@@ -4579,9 +4748,21 @@ const D3_BAU={
  // Grundformen, werden auf Mass gezogen: Stab (Laenge 1 nach +y, Dicke 10) und Kasten 10x10x10, weiss, Farbe kommt je Stueck
  stab(t){t(d3_an(d3_dreh([[5,0],[5,1]],8),0,0,0),'#ffffff',{u:.8,v:.1,m:.6,g:50})},
  quader(t){t(d3_kasten(10,10,10,.5),'#ffffff',{u:1,v:.2})},
+ /* ---- Kettentor (Runde 7) ---- */
+ // Führungsschiene: 300 breit, Innenkante bei y=0, Körper nach oben. Doppelter Träger mit Fachwerk, unten Zahnstange. Sparsam gebaut: bis zu 16 Stück im Bild
+ ktschiene(t){t(d3_an(d3_kasten(301,16,110,3),0,8,0),'#c3cce0',{u:1.05,v:.2,m:.8,g:20});t(d3_an(d3_kasten(301,46,84,2),0,39,0),'#222a3f',{u:1,v:.25,m:.4});t(d3_an(d3_kasten(301,14,110,3),0,69,0),'#5a6788',{u:1.05,v:.2,m:.7});for(let k=0;k<4;k++)t(d3_an(d3_flach([[-6,-24],[6,-24],[6,24],[-6,24]]),-114+k*76,39,44,0,0,k%2?36:-36),'#6d7a9c',{u:0});
+  const Z_=[];for(let k=0;k<7;k++){const a=-150+k*42.86;Z_.push([a,2],[a+8,-10],[a+26,-10],[a+34,2])}Z_.push([150,2],[150,8],[-150,8]);t(d3_an(d3_platte(Z_,60,1),0,0,0),'#8e9abb',{u:.7,v:.1,m:.6});t(d3_an(d3_kasten(48,14,7,2),0,39,47),'#ff4430',{u:.2,l:.8})},
+ // Zahnrad: Umkreis 50, treibt den Riegel
+ ktrad(t){const n=9,P=[];for(let i=0;i<n;i++)for(const[a,r]of[[-.3,38],[-.19,50],[.19,50],[.3,38]]){const w=(i+a)/n*6.283;P.push([Math.cos(w)*r,Math.sin(w)*r])}t(d3_platte(P,26,2),'#8e9abb',{u:1.2,v:.22,m:.8,g:20});t(d3_an(d3_dreh([[27,0],[27,3],[24,5]],10),0,0,13,90),'#39425c',{u:.8,v:.1});for(let k=0;k<5;k++)t(d3_an(d3_flach([[-4,-4],[4,-4],[4,4],[-4,4]]),Math.cos(k*1.257)*17,Math.sin(k*1.257)*17,19),'#c3cce0',{u:0});t(d3_an(d3_dreh([[8,0],[8,5],[5,8]],10),0,0,17,90),'#ff4430',{u:.4,l:.6})},
+ // Riegel: Panzerplatte 206 breit, 128 hoch, Kante bei y=0, rote Zähne nach unten
+ ktriegel(t){t(d3_an(d3_kasten(205,112,86,4),0,72,0),'#272e44',{u:1.3,v:.3,m:.5});t(d3_an(d3_kasten(208,20,100,4),0,16,0),'#aab4cd',{u:1.1,v:.2,m:.8,g:20});t(d3_an(d3_kasten(208,16,100,4),0,122,0),'#5a6788',{u:1,v:.2,m:.7});for(const s of[-1,1])t(d3_an(d3_kasten(16,96,100,3),97*s,72,0),'#5a6788',{u:1,v:.18,m:.7});t(d3_an(d3_kasten(170,34,3,1),0,48,44),'#fff0da',{u:.5,v:.03});for(let k=0;k<5;k++)t(d3_an(d3_platte([[-17,-16],[3,-16],[19,16],[-1,16]],2,.3),-70+k*35,48,46.5),D3_ROT,{u:0});for(const s of[-1,1])t(d3_an(d3_kasten(74,12,5,1.5),s*39,91,45,0,0,s*16),'#5a6788',{u:.7,v:.1,m:.5});for(const x of[-82,0,82])t(d3_an(d3_dreh([[8,0],[8,4],[5,7]],8),x,94,44,90),'#c3cce0',{u:.5,m:.7});for(let k=0;k<5;k++)t(d3_an(d3_kegel(19,30,4),-82+k*41,10,16,180,45),D3_ROT,{u:.95,v:.2,g:18})},
+ // Pfosten: 200 hoch, wird gestapelt. Tragende Führung links und rechts
+ ktpfosten(t){t(d3_an(d3_kasten(46,200.5,60,3),0,100,0),'#2f3852',{u:1.15,v:.25,m:.5});for(const s of[-1,1])t(d3_an(d3_kasten(9,200.5,70,2),s*22,100,0),'#8e9abb',{u:.9,v:.15,m:.7});for(const[y,f]of[[28,'#6d7a9c'],[64,'#6d7a9c'],[100,'#ff4430'],[136,'#6d7a9c'],[172,'#6d7a9c']])t(d3_an(d3_flach([[-11,-4],[11,-4],[11,4],[-11,4]]),0,y,32,0,0,y===100?0:32),f,{u:0,l:y===100?.6:0})},
+ // Schweres Kettenglied aus Stahl, 62 hoch
+ ktglied(t){t(d3_rohr(Array.from({length:10},(_,i)=>{const w=i/9*6.2832,c=Math.cos(w),q=Math.sin(w);return[Math.sign(c)*Math.abs(c)**.7*15,Math.sign(q)*Math.abs(q)**.7*27,0]}),7.5,5),'#7d8bac',{u:1.1,v:.2,m:.8,g:30})},
  // Truemmer
  brocken(t){t(d3_fels(13,4,.85,.34),'#ffffff',{u:.9,v:.03,g:10})},blech(t){t(d3_platte([[-15,-7],[4,-11],[15,-6],[10,2],[14,8],[-4,10],[-13,6]],4,.8),'#ffffff',{u:.9,v:.03})},splitter(t){t(d3_kegel(7,24,5),'#ffffff',{u:.9,v:.03,g:14})}};
-const D3_ZAHL={kern:24,mkern:26,kiste:18,kfront:14,fass:14,platte0:4,klapp:3,tor0:3,dorn:44,dleiste:5,pol:12,glied:4,fuss:4,feder:8,tritt:4,haken:4,stab:90,quader:60,block:14,mine:14,rotor:14,birne:4,gen:22,platte:8,amboss:4,mauer:24,panzer:12,fels:6,cont:5,riss:26,traeger:70,drohne:2,stahl:3,stein:22,mutter:64,brocken:64,blech:48,splitter:24};
+const D3_ZAHL={ktschiene:24,ktrad:4,ktriegel:3,ktpfosten:16,ktglied:44,kern:24,mkern:26,kiste:18,kfront:14,fass:14,platte0:4,klapp:3,tor0:3,dorn:44,dleiste:5,pol:12,glied:4,fuss:4,feder:8,tritt:4,haken:4,stab:90,quader:60,block:14,mine:14,rotor:14,birne:4,gen:22,platte:8,amboss:4,mauer:24,panzer:12,fels:6,cont:5,riss:26,traeger:70,drohne:2,stahl:3,stein:22,mutter:64,brocken:64,blech:48,splitter:24};
 
 /* ---------- Flaeche, Kamera, Szene ---------- */
 const d3={re:null,cv:null,sz:null,ka:null,held:null,ding:{},frei:[],q:2,ok:false,tot:false,lang:0,zahl:0,arm:0,box:[1e9,1e9,-1e9,-1e9],info:null};
@@ -4594,7 +4775,7 @@ function d3_auswahl(m,l=0){const z=m+l*64;if(d3.hm_[z])return d3.hm_[z];const K=
   const G_=new D3.BufferGeometry,B_=l?d3_grob(l):null;for(const k in d3.hgeo.attributes)G_.setAttribute(k,B_&&B_.a[k]||d3.hgeo.attributes[k]);let R=L;if(B_){R=[];for(let i=0;i<L.length;i+=3){const a=B_.id[L[i]],b=B_.id[L[i+1]],c=B_.id[L[i+2]],p=B_.c;if(p[a]!==p[b]&&p[b]!==p[c]&&p[a]!==p[c])R.push(a,b,c)}}G_.setIndex(new D3.BufferAttribute(new I.constructor(R),1));return d3.hm_[z]=G_}
 /* Im Spiel ist der Held klein (eine Einheit = rund ein Bildpunkt). Dort reichen groebere Fassungen desselben Netzes: Ecken, die naeher als s beieinander liegen, fallen zusammen.
    l: 1 Farbe, 2 Umriss, 3 Leuchtkontur. Menue und Karten zeigen immer das volle Netz (l=0) */
-const D3_GROB=[0,1.9,2.4,3.3],D3_FEIN=new Set([HB.PI,HB.B1,HB.B2,HB.D1,HB.D2,HB.D3,HB.D4,HB.S1,HB.S2,HB.P1,HB.P2]); // Geraete bleiben fein: ihre kleinen Kanten liest man
+const D3_GROB=[0,2.15,2.9,3.9],D3_FEIN=new Set([HB.PI,HB.B1,HB.B2,HB.D1,HB.D2,HB.D3,HB.D4,HB.S1,HB.S2,HB.P1,HB.P2]); // Geraete bleiben fein: ihre kleinen Kanten liest man
 function d3_grob(l){const q=d3.hgeo.grob??={};if(q[l])return q[l];const s=D3_GROB[l],A=d3.hgeo.attributes,P=A.position.array,H_=A.hn.array,N=A.normal.array,F_=A.fb.array,M_=A.ma.array,B=A.bo.array,n=P.length/3,C_={},c=new Int32Array(n),su=[],E={},id=new Int32Array(n);
   for(let i=0;i<n;i++){const b=B[i*4],e=b===HB.AU?.5:l<3&&D3_FEIN.has(b)?s*.42:l<3&&(b===HB.KO||b===HB.ZI)?s*.8:s,k=[Math.round(P[i*3]/e),Math.round(P[i*3+1]/e),Math.round(P[i*3+2]/e),b,B[i*4+1]].join();let z=C_[k];if(z===undefined){z=C_[k]=su.length;su.push([0,0,0,0,0,0,0,0])}c[i]=z;const u=su[z];for(let j=0;j<3;j++){u[j]+=P[i*3+j];u[3+j]+=H_[i*3+j]}u[6]+=B[i*4+2];u[7]++}
   const p=new Float32Array(n*3),h=new Int8Array(n*3),bo=new Uint8Array(B);
@@ -4613,7 +4794,7 @@ function d3_start(){if(!D3||d3.re)return!!d3.re;try{const c=document.createEleme
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();d3.tot=true;DREI.an=false});c.addEventListener('webglcontextrestored',()=>{d3.tot=false;DREI.an=load('kk-3d',1)!==0});
   d3.sz=new D3.Scene;d3.sz.matrixAutoUpdate=false;d3.sz.matrixWorldAutoUpdate=false;d3.ka=new D3.PerspectiveCamera(24,1,60,2400);d3.ka.matrixAutoUpdate=false;
   d3_skinNetz('kapuze');d3.held=d3_paar(d3.hgeo,[d3_stoff(1,1),d3_stoff(0,1),d3_stoff(1,1)]);{const k=d3.held[2];k.renderOrder=-1;k.material.uniforms.uRk.value=[2,-110];k.material.uniforms.uFa.value=[.1,1,.92,1];d3.kontur=k;d3.held.length=2}for(const m of[0,1,4,10,11,15])for(const l of[0,1,2,3])d3_auswahl(m,l);
-  d3.welt=[d3_stoff(1,0),d3_stoff(0,0)];d3.bruch=[d3_stoff(1,0),d3_stoff(0,0)];for(const k in D3_BAU){const N=d3_netz();D3_BAU[k]((...a)=>N.teil(...a));const n=D3_ZAHL[k],G_=N.geo(),it=new D3.InstancedBufferAttribute(new Float32Array(n*4).fill(1).map((v,i)=>i%4===3?0:1),4);it.setUsage(D3.DynamicDrawUsage);G_.setAttribute('it',it);const p=d3_paar(G_,/^(brocken|blech|splitter|c_stahl|c_beton)$/.test(k)?d3.bruch:d3.welt,n);p[1].instanceMatrix=p[0].instanceMatrix;p[0].instanceMatrix.setUsage(D3.DynamicDrawUsage);G_.computeBoundingSphere();d3.ding[k]={m:p,n:0,max:n,it,tri:N.n,r:G_.boundingSphere.radius+G_.boundingSphere.center.length()}}
+  d3.welt=[d3_stoff(1,0),d3_stoff(0,0)];d3.bruch=[d3_stoff(1,0),d3_stoff(0,0)];for(const k in D3_BAU){const N=d3_netz();D3_BAU[k]((...a)=>N.teil(...a));const n=Math.max(D3_ZAHL[k],{fels:26,mine:26,kern:26,kiste:26}[k]||0),G_=N.geo()/* im Overdrive stehen mehr Ziele im Bild als sonst: fehlt der Platz, sah man nur noch Risse ohne Fels */,it=new D3.InstancedBufferAttribute(new Float32Array(n*4).fill(1).map((v,i)=>i%4===3?0:1),4);it.setUsage(D3.DynamicDrawUsage);G_.setAttribute('it',it);const p=d3_paar(G_,/^(brocken|blech|splitter|c_stahl|c_beton)$/.test(k)?d3.bruch:d3.welt,n);p[1].instanceMatrix=p[0].instanceMatrix;p[0].instanceMatrix.setUsage(D3.DynamicDrawUsage);G_.computeBoundingSphere();d3.ding[k]={m:p,n:0,max:n,it,tri:N.n,r:G_.boundingSphere.radius+G_.boundingSphere.center.length()}}
   d3_scherbenBauen();
   // Einzelne Gadgets, die abreissen oder heranfliegen
   const gs=[a=>d3_pistoleTeile(a),a=>d3_boosterTeile(a),a=>d3_bohrTeile(a,(i,...q)=>a(...q),a)].map(f=>{const N=d3_netz();f((G_,c,o)=>N.teil(G_,c,o));return N.geo()});d3.gad=gs;for(let i=0;i<5;i++)d3.frei.push({m:d3_paar(gs[0],[d3_stoff(1,0),d3_stoff(0,0)]),an:false,t:0});
@@ -4632,7 +4813,7 @@ function d3_einzeln(w,h,fx,fy,s,p,z,li=0){d3_groesse(w,h);const re=d3.re,H_=d3.c
   d3_U.uR.value=Math.max(1,1.9*s);re.setViewport(0,H_-h,w,h);re.setScissor(0,H_-h,w,h);re.setScissorTest(true);re.clear();re.render(d3.sz,d3.ka);for(let i=0;i<3;i++){d3_U.uAk.value[i]=A_[i];d3_U.uAu.value[i]=A_[3+i]}return d3.cv}
 /* Ein Ding fuer dieses Bild anmelden: Ort und Groesse in Bildschirm-Pixeln, Winkel in Grad */
 const d3_farbe=[1,1,1,0];
-function d3_ding(k,x,y,z,sx,sy,sz,rz=0,ry=0,rx=0,f=d3_farbe){const D_=d3.ding[k];if(D_.n>=D_.max)return;const m=d3_t.wu.identity();d3_dran(m,x-cw/2,ch/2-y,z,rz,ry,rx);d3_t.m2.makeScale(sx,sy,sz);m.multiply(d3_t.m2);m.toArray(D_.m[0].instanceMatrix.array,D_.n*16);D_.it.array.set(f,D_.n*4);D_.n++;d3_feld(x,y,D_.r*Math.max(Math.abs(sx),Math.abs(sy))*1.12+8)}
+function d3_ding(k,x,y,z,sx,sy,sz,rz=0,ry=0,rx=0,f=d3_farbe){const D_=d3.ding[k];if(D_.n>=D_.max)return;{const r=D_.r*Math.max(Math.abs(sx),Math.abs(sy),Math.abs(sz))*1.3+12;if(x<-r||x>cw+r||y<-r||y>ch+r)return} /* neben dem Bild kostet nichts */const m=d3_t.wu.identity();d3_dran(m,x-cw/2,ch/2-y,z,rz,ry,rx);d3_t.m2.makeScale(sx,sy,sz);m.multiply(d3_t.m2);m.toArray(D_.m[0].instanceMatrix.array,D_.n*16);D_.it.array.set(f,D_.n*4);D_.n++;d3_feld(x,y,D_.r*Math.max(Math.abs(sx),Math.abs(sy))*1.12+8)}
 /* Benutzten Ausschnitt mitfuehren, nur der wird in den Spiel-Canvas kopiert */
 function d3_feld(x,y,r){const b=d3.box;if(x-r<b[0])b[0]=x-r;if(y-r<b[1])b[1]=y-r;if(x+r>b[2])b[2]=x+r;if(y+r>b[3])b[3]=y+r}
 /* Hinten herausgeloeste Gadgets: art 0 fliegt taumelnd in die Kamera, 1 kommt aus der Tiefe, 2 faellt mit Schwerkraft */
@@ -4883,7 +5064,7 @@ function ge_bruch(o,x,y,durch){const F_=typeof fxBruch==='function';fxTreffer(o,
 let ge_kr=null,ge_S=null,ge_sp=0,ge_T=[],ge_Z=[],ge_re=null,ge_raum=0,ge_alt=null;
 const GEF={neu(){ge_neu()},
  schritt(dt){const schuss=S.spin>ge_sp+.05;ge_sp=S.spin;if(S.kraft)ge_kr=S.kraft;else if(ge_kr){if(ge_kr.stufe>1)muenzregen(4+ge_kr.stufe);ge_kr=null}
-  ge_gelegen();
+  if(kt_schritt(dt))return true;ge_gelegen();
   for(let i=0;i<O.length;i++){const o=O[i],A=GE_ART[o.k];if(!A||o.gone)continue;const d=o.x-S.x;if(d<-900)continue;A.tick(o,dt,d,schuss);if(o.due||o.gone||d>90&&o.k!=='drohne'||S.x>o.x+o.w+90&&o.k!=='drohne')continue;if(A.abst(o)>0&&!(o.k==='presse'&&Math.abs(o.x+o.w/2-S.x)<90&&(S.over>0||S.kraft&&S.kraft.fest||S.pu&&S.pu.u<.5)))continue;
    if(o.k==='lava'){if(!ge_kraft()){hit('lava');return true}continue}
    if(ge_mild(o)){breakIt(o);tone(90,.2,.2,40);continue} // Der Bohrer geht mitten durch Rissiges: das ist seine Leistung
@@ -4897,7 +5078,7 @@ function ge_gelegen(){const R=ge_re;if(!R||typeof chance!=='function')return;if(
 function ge_neu(){ge_S=S;ge_sp=0;ge_T=[];ge_Z=[];ge_raum=ge_r();ge_alt=null;ge_re={i:[0,0,0],l:[],erst:{},auf:0,ohne:0,gr:0,wo:{},bz:[-1,-1,-1],mz:0};ge_fest=null;ge_kr=null;lastC=250}
 /* Neue Höhe: Die neue Strecke beginnt bei x mit freier Bahn. Was noch im Bild ist, wird bis zum Ende der Fahrt weiter gezeichnet.
    info.chance = nach einer Kombo soll gleich die erste Aufgabe einen Auslöser hergeben */
-function neueStrecke(raum,x,info){if(S!==ge_S)ge_neu();ge_alt=S.reise?{raum:ge_raum,O,G,Z:ge_Z}:null;ge_raum=raum;O=[];G=[];ge_Z=[];ge_T=[];const R=ge_re;R.auf=R.gr=R.ohne=0;R.chance=info&&info.chance?1:0;R.l=[];lastX=Math.max(x??0,S.x+base()*1.25);R.mz=0;lastC=raum===2?cl((S.reise?300:S.y-GE_RA[2].u),60,480):250;if(ge_fest){ge_festBauen();return}
+function neueStrecke(raum,x,info){if(S!==ge_S)ge_neu();ge_alt=S.reise?{raum:ge_raum,O,G,Z:ge_Z}:null;ge_raum=raum;O=[];G=[];ge_Z=[];ge_T=[];const R=ge_re;if(R.torX){R.torX=0;R.tor=0}R.auf=R.gr=R.ohne=R.gz=0;R.chance=info&&info.chance?1:0;R.l=[];lastX=Math.max(x??0,S.x+base()*1.25);R.mz=0;lastC=raum===2?cl((S.reise?300:S.y-GE_RA[2].u),60,480):250;if(ge_fest){ge_festBauen();return}
   const v=grund_(x/60),K=S.kraft;
   // Torpedo: die massive Schicht liegt im geschützten Flug, jetzt mit hellen Rissen und dem Schatz dahinter
   if(info&&info.nach==='0-2'&&K){const a=O.length,b=G.length,c=ge_Z.length,d=Math.max(300,x-v*1.3-S.x);for(let i=0;i<(info.stufe>2?2:1);i++)ge_tresor(S.x+d*(.42+i*.32),d*.22,300);ge_heben(a,2,b,c)}
@@ -4966,15 +5147,15 @@ const GE_M={
  klappe:{raum:0,ab:180,g:6,bz:'hafen',bau(x,v,s,m,auf){auf??=Math.random()<.6;const h=124,w=300,P=ge_bahn(v),o=put('klappe',x,w,{h,auf});o.pl=put('plat',x-4,w+8,{y:h,unsicht:1});if(auf)ge_schatz(x+96,30);else ge_weg([...ge_spur(P,x+20-P.w*.45,34,60,.1,.5),[x+w*.35,h+34],[x+w*.8,h+34]],5);return w}},
  // Münzbogen oben / Schatz hinter der Risswand: zwei Lösungen, vorher sichtbar
  mauer:{raum:0,ab:170,g:7,gross:1,aus:1,bau(x,v){return ge_mauer(x,v,cl(ge_mass().H1*.78,104,128),0)}},
- mauerhoch:{raum:0,ab:320,g:6,gross:1,aus:1,bau(x,v){return ge_mauer(x,v,216,1)}},
+ mauerhoch:{raum:0,ab:320,g:6,gross:1,aus:1,bau(x,v){return ge_mauer(x,v,188,1)}},
  presse:{raum:0,ab:400,g:6,gross:1,bau(x,v){const w=214;put('presse',x,w,{yl:0,yh:Math.max(262,ge_mass().H1+112),mi:132,ob:590});ge_weg(ge_linie(x-v*.35,34,x+w+v*.3,34));return w}},
  pressehuepf:{raum:0,ab:480,g:6,gross:1,bau(x,v){const w=214,h=Math.min(62,ge_mass().H1*.42),P=ge_bahn(v),o=put('presse',x,w,{yl:h,yh:372,mi:180,ob:590});o.pl=put('plat',x+4,w-8,{y:h,unsicht:1});ge_weg(ge_spur(P,x+w*.42-P.w/2),5);return w}},
  paar0:{raum:0,ab:800,g:10,gross:1,aus:1,bau(x,v,s,m){return ge_paar(['reihe','kiste','fass','weit','presse','pressehuepf','mauerhoch','birne','schlucht','dorn','strom0'],x,v,s,m,1.15)}},
  lauf:{raum:0,ab:0,lohn:1,g:8,bau(x,v){const P=ge_bahn(v,{dop:1});ge_weg(ge_spur(P,x,34),5);return P.w}},
  /* ===== OVERDRIVE: nur dafür gebaut, alles hier zerspringt bei Berührung ===== */
- ueber0:{raum:0,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){if(i%3===2){ge_fass(a);a+=80}else for(let k=0;k<3;k++){put('kiste',a,64,{h:64,innen:k?1:0});a+=68}ge_schatz(a+v*.1,120+(i%2)*60);a+=v*.42}return a-x}},
- ueber1:{raum:1,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){const c=[290,200,360,250][i%4];mine(a,c+60,6);if(i%2)mine(a+90,c-50,6);ge_schatz(a+210,c-10);a+=v*.8}return a-x}},
- ueber2:{raum:2,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){if(i%3===1){ge_tresor(a,v*.45,290);a+=62+v*.5}else{for(let k=0;k<3;k++)put('fels',a+k*70,116,{c:[290,150,430][(i+k)%3],q:58,riss:1,rot:k*70+i*40});ge_schatz(a+300,[250,330][i%2]);a+=v*.8}}return a-x}},
+ ueber0:{raum:0,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){if(i%3===2){ge_fass(a);a+=80}else for(let k=0;k<3;k++){put('kiste',a,64,{h:64,innen:k?1:0});a+=68}if(i%3!==1)ge_schatz(a+v*.1,120+(i%2)*60);a+=v*.42}return a-x}},
+ ueber1:{raum:1,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){const c=[290,200,360,250][i%4];mine(a,c+60,6);ge_schatz(a+210,c-10,9);a+=v*.8}return a-x}},
+ ueber2:{raum:2,ab:0,g:0,nie:1,bau(x,v){let a=x;const e=x+v*GE_UE;for(let i=0;a<e;i++){if(i%3===1){ge_tresor(a,v*.45,290);a+=62+v*.5}else{for(let k=0;k<3;k++)put('fels',a+k*70,116,{c:[290,150,430][(i+k)%3],q:58,riss:1,rot:k*70+i*40});ge_schatz(a+300,[250,330][i%2],9);a+=v*.8}}return a-x}},
  /* ===== LUFT ===== */
  h_mine:{raum:1,ab:0,g:8,aus:1,kurz:1,bau(x,v){const y=rnd(200,350),a=y>290;mine(x,y,rnd(8,20));if(Math.random()<.4)ge_gross(x+28+v*GE_BH,y+(y>300?-8:44));else ge_weg(ge_kurve(x-v*.4,x+v*.45,u=>(a?y-150:y+80)+44));return 56}},
  h_cont:{raum:1,ab:60,g:7,aus:1,kurz:1,bau(x,v){const oben=Math.random()<.5,w=236,h=112,y=oben?rnd(330,400):rnd(70,130);put('cont',x,w,{yu:y,yo:y+h,A:rnd(12,26),om:1.3,p:rnd(0,6)});const c=oben?y-150:y+h+66;ge_weg(ge_kurve(x-v*.35,x+w+v*.25,()=>c+44));return w}},
@@ -4985,11 +5166,11 @@ const GE_M={
  // Zwei Minen, dahinter das Kettenglied: durch die Lücke sieht man es schon von weitem. Außen herum ist frei
  h_glied:{raum:1,ab:60,g:5,aus:1,abst:170,bau(x,v,s){const c=rnd(250,310),l=lerp(158,140,s);mine(x,c+l,5);mine(x,c-l,5);put('glied',x-2+v*GE_BH,60,{y:c,p:rnd(0,6)});return 60+v*(GE_BH+.12)}},
  // Enge Doppelminen: mitten hindurch macht mutig, gleich dahinter liegt die große Mutter. Darüber und darunter ist frei
- h_enge:{raum:1,ab:100,g:7,aus:1,kurz:1,neben:1,bau(x,v,s){const n=s>.3&&Math.random()<.6?2:1,d=v*lerp(1.2,1,s),l=lerp(134,122,s);let c=rnd(250,310);for(let i=0;i<n;i++){const a=x+i*d;mine(a,c+l,4);mine(a+6,c-l,4);if(i===n-1)ge_gross(a+28+v*GE_BH,c);c=c>280?c-rnd(40,80):c+rnd(40,80)}return(n-1)*d+62+v*GE_BH}},
+ h_enge:{raum:1,ab:100,g:7,aus:1,kurz:1,neben:1,bau(x,v,s){const n=s>.3&&Math.random()<.6?2:1,d=v*lerp(1.2,1,s),l=lerp(148,134,s);let c=rnd(250,310);for(let i=0;i<n;i++){const a=x+i*d;mine(a,c+l,4);mine(a+6,c-l,4);if(i===n-1)ge_gross(a+28+v*GE_BH,c);c=c>280?c-rnd(40,80):c+rnd(40,80)}return(n-1)*d+62+v*GE_BH}},
  h_oben:{raum:1,ab:90,g:6,aus:1,kurz:1,bau(x,v){const y=rnd(330,370);ge_tor(x+20,72,[[x+56,y,x+56,480]],{K:[[x+56,510]]});ge_weg(ge_kurve(x-v*.45,x+72+v*.4,u=>y-215));return 112}},
  h_unten:{raum:1,ab:90,g:6,aus:1,kurz:1,bau(x,v){const y=rnd(190,230);ge_tor(x+20,72,[[x+56,58,x+56,y]],{});ge_weg(ge_kurve(x-v*.45,x+72+v*.4,u=>y+145));return 112}},
  h_dopp:{raum:1,ab:200,g:7,gross:1,aus:1,kurz:1,bau(x,v,s){const c=rnd(230,350),l=lerp(136,116,s),X_=x+36,L=[];if(c+l+58<500)L.push([X_,c+l+58,X_,534]);if(c-l-58>70)L.push([X_,56,X_,c-l-58]);ge_tor(x,72,L,{st:1});ge_weg(ge_kurve(x-v*.5,x+72+v*.4,()=>c));return 72}},
- h_schraeg:{raum:1,ab:240,g:5,gross:1,aus:1,bau(x,v){const auf=Math.random()<.5,w=290,o=Math.random()<.5?0:-190,a=auf?[x+40,290+o,x+w-40,450+o]:[x+40,450+o,x+w-40,290+o];ge_tor(x,w,[a],o?{}:{K:[[a[0],a[1]+40],[a[2],a[3]+40]]});ge_weg(ge_kurve(x-v*.4,x+w+v*.3,()=>o?410:120));return w}},
+ h_schraeg:{raum:1,ab:240,g:5,gross:1,aus:1,bau(x,v){const auf=Math.random()<.5,w=290,o=Math.random()<.5?0:-232,a=auf?[x+40,320+o,x+w-40,470+o]:[x+40,470+o,x+w-40,320+o];ge_tor(x,w,[a],o?{}:{K:[[a[0],a[1]+40],[a[2],a[3]+40]]});ge_weg(ge_kurve(x-v*.4,x+w+v*.3,()=>o?410:120));return w}},
  h_dreh:{raum:1,ab:300,g:7,gross:1,aus:1,bau(x,v){return ge_dreher(x,v,Math.random()<.5)}},
  h_kanal:{raum:1,ab:360,g:6,gross:1,aus:1,bau(x,v,s){const w=Math.max(460,v*lerp(.85,1.1,s)),c=rnd(220,340),l=lerp(148,128,s);ge_tor(x,w,[[x+58,c+l,x+w-58,c+l],[x+58,c-l,x+w-58,c-l]],{K:[[x+36,c+l+30],[x+w-36,c+l+30]],F:[[x+36,c-l-30],[x+w-36,c-l-30]]});ge_weg(ge_kurve(x,x+w,()=>c));return w}},
  h_minen:{raum:1,ab:260,g:7,aus:1,bau(x,v,s){let a=x,o=Math.random()<.5;const d=v*lerp(.95,.78,s),P=[],g_=Math.random()<.6?3:-1;for(let i=0;i<4;i++){const y=o?rnd(150,190):rnd(360,400);mine(a,y,9);if(i===g_)ge_gross(a+28+v*.2,y+(o?70:-66));if(s>.3)mine(a+rnd(-20,20),o?y-110:y+110,9);P.push([a+28,o?400:165]);a+=d;o=!o}ge_weg(ge_kurve(P[1][0],P[2][0],u=>lerp(P[1][1],P[2][1],ss(u))));return a-d-x+56}},
@@ -5000,8 +5181,8 @@ const GE_M={
  h_bogen:{raum:1,ab:100,lohn:1,g:5,bau(x,v){ge_weg(ge_kurve(x,x+v*.9,u=>180+240*u),5);return v}},
  /* ===== UNTERGRUND: weiche Erde, freie Räume, rissiges Gestein, Stahlkerne ===== */
  // Ein Stahlkern im weichen Boden: drüber oder drunter vorbei
- u_kern:{raum:2,ab:0,g:7,kurz:1,bau(x,v,s){const c=rnd(190,390),w=v*.35,q=rnd(56,68);ge_st(x+w,c,q,1);ge_ug(x,lastC,x+w,c>290?c-200:c+150);lastC=c>290?c-215:c+135;return w+v*.3}},
- u_kerne:{raum:2,ab:80,g:11,bau(x,v,s){let a=x,o=lastC>290;const F_=[],d=v*lerp(1.05,.86,s),n=2+(Math.random()<.35+s*.4);for(let i=0;i<n;i++){const y=o?rnd(410,450):rnd(130,175);ge_st(a+40,y,rnd(58,70),1);if(s>.35)ge_st(a+40+rnd(-30,30),o?y+118:y-112,48,1);lastC=o?200:380;F_.push(lastC);a+=d;o=!o}ge_ug(x+d*.45,lerp(F_[0],F_[1],.4),x+d+40,F_[1]);return a-d-x+v*.35}},
+ u_kern:{raum:2,ab:0,g:7,kurz:1,bau(x,v,s){const c=rnd(190,390),w=v*.5,q=rnd(52,62);ge_st(x+w,c,q,1);ge_ug(x,lastC,x+w,c>290?c-200:c+150);lastC=c>290?c-215:c+135;return w+v*.3}},
+ u_kerne:{raum:2,ab:80,g:11,bau(x,v,s){let a=x,o=lastC>290;const F_=[],d=v*lerp(1.2,1.02,s),n=2+(Math.random()<.35+s*.4);for(let i=0;i<n;i++){const y=o?rnd(425,465):rnd(110,155);ge_st(a+40,y,rnd(54,64),1);if(s>.35)ge_st(a+40+rnd(-30,30),o?y+112:y-106,46,1);lastC=o?200:380;F_.push(lastC);a+=d;o=!o}ge_ug(x+d*.45,lerp(F_[0],F_[1],.4),x+d+40,F_[1]);return a-d-x+v*.35}},
  // Rissiger Felsblock im weichen Boden: mitten hindurch
  u_fels:{raum:2,ab:0,g:7,aus:1,kurz:1,bau(x,v,s){const c=ge_ziel((lastC<250?1:-1)*rnd(40,130)),w=ge_hin(x,v,c,.6),q=rnd(62,74);put('fels',x+w-q,q*2,{c:c+20,q,riss:1,rot:rnd(0,360)});return w+v*.25}},
  // Gesteinsader: ein ganzes Stück rissiger Fels, am Ende die Risswand, dahinter eine kleine Höhle mit Schatz
@@ -5010,13 +5191,13 @@ const GE_M={
  u_riegel:{raum:2,ab:100,g:7,aus:1,gross:1,bau(x,v,s){return ge_riegel(x,v,s,'grotte')}},
  // Hafen: Kaimauer mit hellen Rissen, dahinter der Pumpenschacht
  u_kai:{raum:2,ab:180,g:8,aus:1,gross:1,bz:'hafen',bau(x,v,s){return ge_riegel(x,v,s,'pumpe')}},
- u_gasse:{raum:2,ab:150,g:7,bau(x,v,s){let a=x;for(let i=0;i<2;i++){const c=ge_ziel((lastC<250?1:-1)*rnd(90,170)),w=ge_hin(a,v,c,.85),q=rnd(46,54),l=lerp(118,100,s);ge_st(a+w,c+20+q+l,q);ge_st(a+w+30,c+20-q-l,q);a+=w}return a-x+v*.2}},
+ u_gasse:{raum:2,ab:150,g:7,bau(x,v,s){let a=x;for(let i=0;i<2;i++){const c=ge_ziel((lastC<250?1:-1)*rnd(90,170)),w=ge_hin(a,v,c,.85),q=rnd(46,54),l=lerp(134,118,s);ge_st(a+w,c+20+q+l,q);ge_st(a+w+30,c+20-q-l,q);a+=w}return a-x+v*.2}},
  // Rissiger Fels über die ganze Höhe, darin zwei Stahlkerne: der Weg dazwischen lässt sich frei wählen
  u_spalte:{raum:2,ab:110,g:9,gross:1,bau(x,v,s){const a=x+v*.3,w=v*lerp(2,1.7,s);let o=Math.random()<.5;ge_zone('ader',a,w,34,560);for(let i=0;i<2;i++){ge_st(a+w*(.32+i*.42),o?rnd(400,440):rnd(140,180),rnd(56,66),1);lastC=o?200:390;o=!o}ge_weg(ge_kurve(a+w*.32,a+w*.74,u=>lerp(o?180:400,o?400:180,ss(u))));return v*.3+w}},
  // Zwei Stahlkerne, dahinter das Kettenglied
 u_glied:{raum:2,ab:60,g:4,aus:1,abst:170,bau(x,v,s){const c=rnd(230,340),w=v*.7,l=lerp(152,140,s);ge_st(x+w,c+l,54,1);ge_st(x+w,c-l,54,1);put('glied',x+w-30+v*(GE_BH+.04),60,{y:c+6,p:rnd(0,6)});lastC=c-15;return w+v*(GE_BH+.25)}},
  // Bahnhalle: freier Raum, der Bohrer hält seine Richtung. Ein Laser teilt ihn
- u_halle:{raum:2,ab:60,g:9,gross:1,bau(x,v,s){const a=x+v*.3,oben=Math.random()<.5,l=lerp(.3,.36,s),H=ge_halle(a,v,70,520,'bahn',[l,[.32],l,[.32],l]),X_=H.L[1];ge_tor(X_-34,68,[oben?[X_,506,X_,340]:[X_,86,X_,240]],{st:1,un:1});ge_weg(ge_kurve(X_-v*.5,X_+v*.3,()=>oben?190:400));lastC=oben?170:380;return v*.3+H.w}},
+ u_halle:{raum:2,ab:60,g:9,gross:1,bau(x,v,s){const a=x+v*.3,oben=Math.random()<.5,l=lerp(.3,.36,s),H=ge_halle(a,v,70,520,'bahn',[l*.85,[.5],l,[.32],l]),X_=H.L[1];ge_tor(X_-34,68,[oben?[X_,506,X_,365]:[X_,86,X_,215]],{st:1,un:1});ge_weg(ge_kurve(X_-v*.5,X_+v*.3,()=>oben?190:400));lastC=oben?170:380;return v*.3+H.w}},
  u_tor:{raum:2,ab:180,g:7,gross:1,bau(x,v,s,m){const art=Math.random()<(m>380?.5:0)?1:0,a=x+v*.3,l=lerp(126,112,s),c=art?(Math.random()<.5?95:480):rnd(240,330),H=ge_halle(a,v,24,566,Math.random()<.5?'bahn':'kanal',[.3,[.4],art?Math.max(.36,300/v):.34,[.34],.3]),X_=H.L[1];
    if(art)ge_tor(X_-150,300,[[0,0,0,0]],{un:1,dr:{x:X_,y:c<200?385:205,r:78,a:rnd(0,3),om:.85}});else ge_tor(X_-34,68,[[X_,520,X_,c+l+66],[X_,66,X_,c-l-40]],{st:1,un:1});ge_weg(ge_kurve(X_-v*.5,X_+v*.35,()=>c+15));lastC=c;return v*.3+H.w}},
  // Schatzkammer hinter rissiger Wand: der Weg außen herum bleibt frei
@@ -5026,14 +5207,15 @@ u_glied:{raum:2,ab:60,g:4,aus:1,abst:170,bau(x,v,s){const c=rnd(230,340),w=v*.7,
  // Schatzkammer hinter Stahl: gibt es nur im Torpedo oder Overdrive, dann zeigt der Stahl helle Risse. Der normale Ablauf nimmt dieses Muster nie
  u_tresor:{raum:2,ab:0,g:0,nie:1,bau(x,v){ge_tresor(x,v*.75,300);return 62+v*.75}},
  // Tiefe Erzader: unten entlang liegt der Schatz, am Ende der Fels im Lichtschacht: von dort bricht er am gewaltigsten aus. Oben herum ist frei
- u_tief:{raum:2,ab:80,g:8,gross:1,aus:1,neben:1,bau(x,v,s){const a=x+Math.max(v*.55,Math.max(0,lastC-90)/ge_steig*v*.8),w=v*lerp(1.15,1,s),q=62,f=a+w+v*.18;ge_zone('ader',a,w,-14,196);ge_schatz(a+w*.42,72,6);if(s>.08)ge_st(a+w*.5,292,lerp(46,54,s),1);ge_zone('hohl',f-118,236,-10,574,'schacht');put('fels',f-q,q*2,{c:92,q,riss:1,rot:rnd(0,360),tief:1});lastC=430;return f-x+118+v*.25}},
- u_pumpe:{raum:2,ab:200,g:7,gross:1,bz:'hafen',bau(x,v,s){return GE_M.u_dampf.bau(x,v,s)}},
- u_dampf:{raum:2,ab:220,g:6,gross:1,bau(x,v,s){let oben=lastC<290;const a=x+v*.25,L=lerp(255,290,s),H=ge_halle(a,v,10,582,'pumpe',[.3,[.55],.3]);for(const b of H.L){put('dampf',b-37,74,oben?{oben:1,yu:590-L,yo:590}:{oben:0,yu:2,yo:L});lastC=oben?140:420;oben=!oben}ge_weg(ge_kurve(H.L[0],H.L[1],u=>lerp(oben?140:420,oben?420:140,ss(u))+20));return v*.25+H.w}},
+ u_tief:{raum:2,ab:80,g:8,gross:1,aus:1,neben:1,bau(x,v,s){const a=x+Math.max(v*.55,Math.max(0,lastC-90)/ge_steig*v*.8),w=v*lerp(1.15,1,s),q=62,f=a+w+v*.18;ge_zone('ader',a,w,-14,196);ge_schatz(a+w*.42,72,6);if(s>.08)ge_st(a+w*.5,420,lerp(42,50,s),1);ge_zone('hohl',f-118,236,-10,574,'schacht');put('fels',f-q,q*2,{c:92,q,riss:1,rot:rnd(0,360),tief:1});lastC=290;return f-x+118+v*.25}},
+ u_pumpe:{raum:2,ab:480,g:7,gross:1,bz:'hafen',bau(x,v,s){return GE_M.u_dampf.bau(x,v,s)}},
+ u_dampf:{raum:2,ab:600,g:6,gross:1,bau(x,v,s){let oben=lastC<290;const a=x+v*.45,L=lerp(215,255,s),H=ge_halle(a,v,10,582,'pumpe',[.3,[lerp(.85,.7,s)],.3]);for(const b of H.L){put('dampf',b-37,74,oben?{oben:1,yu:590-L,yo:590}:{oben:0,yu:2,yo:L});lastC=oben?140:420;oben=!oben}ge_weg(ge_kurve(H.L[0],H.L[1],u=>lerp(oben?140:420,oben?420:140,ss(u))+20));return v*.45+H.w}},
  // Grotte mit Kristallen und Lava
- u_lava:{raum:2,ab:240,g:7,gross:1,aus:1,bau(x,v,s){const a=x+v*.35,l=lerp(.27,.36,s),c=rnd(250,330),H=ge_halle(a,v,-30,560,'grotte',[l*.8,[.36,150,700],l,[.36,-90,lerp(470,430,s)],l]);put('lava',a+40,H.w-80,{yu:-60,yo:86});
-   put('fels',H.L[1]+ge_lu(v,l)/2-8,116,{c,q:62,riss:1,rot:rnd(0,360)});if(s>.35)ge_st(H.L[2],505,50,1,1);ge_weg([[H.L[0]-v*.1,330],[H.L[0]+v*.1,330],[H.L[1]-v*.1,c+40],[H.L[1]+v*.1,c+20]]);lastC=300;return v*.35+H.w+v*.15}},
+ // Lava steht nur in den Lücken: Wer im Basalt bleibt, ist sicher, egal wie tief. Jeder Flug ist kurz, der Tipp in der Luft hebt ihn noch einmal
+ u_lava:{raum:2,ab:450,g:7,gross:1,aus:1,bau(x,v,s){const a=x+v*.35,l=lerp(.24,.29,s),c=rnd(250,330),H=ge_halle(a,v,-30,560,'grotte',[l,[.5,-90,700],l,[.42,-90,lerp(490,450,s)],l]),b=ge_lu(v,l);for(const m of H.L)put('lava',m-b/2+6,b-12,{yu:-60,yo:lerp(46,54,s)});
+   put('fels',H.L[1]+b/2-8,116,{c,q:62,riss:1,rot:rnd(0,360)});ge_weg([[H.L[0]-v*.1,330],[H.L[0]+v*.1,330],[H.L[1]-v*.1,c+40],[H.L[1]+v*.1,c+20]]);lastC=300;return v*.35+H.w+v*.15}},
  u_grotte:{raum:2,ab:90,g:6,gross:1,bau(x,v,s){const a=x+v*.25,l=lerp(.28,.34,s),H=ge_halle(a,v,40,560,'grotte',[l,[.5],l]);let o=Math.random()<.5;for(const b of H.L){ge_st(b,o?460:140,58,1,1);if(s>.2)ge_st(b+44,o?520:84,44,1,1);lastC=o?190:400;o=!o}ge_weg(ge_kurve(H.L[0],H.L[1],u=>lerp(o?180:420,o?420:180,ss(u))));return v*.25+H.w}},
- u_presse:{raum:2,ab:380,g:6,gross:1,bau(x,v){const c=cl(lastC,190,350),a=x+v*.2,H=ge_halle(a,v,14,576,'bahn',[.28,[.36],Math.max(.3,190/v),[.3],.25]);put('presse',H.L[1]-107,214,{un:1,yl:c-115,yh:c+165,mi:c+22,ob:0});ge_weg(ge_kurve(H.L[1]-v*.5,H.L[1]+v*.3,()=>c+20));lastC=c;return v*.2+H.w}},
+ u_presse:{raum:2,ab:600,g:6,gross:1,bau(x,v){const c=cl(lastC,190,350),a=x+v*.2,H=ge_halle(a,v,14,576,'bahn',[.28,[.5],Math.max(.3,190/v),[.3],.25]);put('presse',H.L[1]-107,214,{un:1,yl:c-135,yh:c+178,mi:c+22,ob:0});ge_weg(ge_kurve(H.L[1]-v*.5,H.L[1]+v*.3,()=>c+20));lastC=c;return v*.2+H.w}},
  u_paar:{raum:2,ab:800,g:9,gross:1,aus:1,bau(x,v,s,m){return ge_paar(['u_riegel','u_ader','u_fels','u_kerne','u_kammer','u_gasse'],x,v,s,m,.3)}},
  u_lauf:{raum:2,ab:0,lohn:1,g:8,bau(x,v){const c=ge_ziel(lastC<290?140:-140);ge_ug(x,lastC,x+v*.8,c,5);lastC=c;return v*.8}}};
 /* Volle Stahlschicht mit hellen Rissen und dem Schatz dahinter, c = Höhe der Muttern */
@@ -5052,7 +5234,7 @@ function ge_riegel(x,v,s,art){const c=ge_ziel((lastC<250?1:-1)*rnd(40,130),170,3
   if(w>v*.8)ge_zone('ader',a-v*.55,v*.55+8,c+20-h-46,c+20+h+46);
   ge_zone('hohl',a+46,l,c+20-h-26,c+20+h+26,art);ge_weg(ge_kurve(a+l*.25,a+l*.85,()=>c+15));return w+62+l}
 /* Mauer mit Kammer dahinter. Das Dach ist begehbar: oben Münzbogen, innen der Schatz */
-function ge_mauer(x,v,H,fe){const M_=ge_mass();let a=x,P;if(fe){P=ge_bahn(v,{halt:0,ab:1400});put('feder',x,84);a=x+42+v*M_.tf*.72}else P=ge_bahn(v);const w=62,K=cl(v*.75,330,560);put('wand',a,w,{yu:0,yo:H,ris:0});put('plat',a-2,w+K+8,{y:H,unsicht:0});ge_Z.push({k:'kammer',x:a+w,w:K,y0:0,y1:H});
+function ge_mauer(x,v,H,fe){const M_=ge_mass();let a=x,P;if(fe){P=ge_bahn(v,{halt:0,ab:1400});put('feder',x,84);a=x+42+v*M_.tf*.72}else P=ge_bahn(v);const w=62,K=cl(v*.75,330,560);put('wand',a,w,{yu:0,yo:H,ris:fe?1:0});put('plat',a-2,w+K+8,{y:H,unsicht:0});ge_Z.push({k:'kammer',x:a+w,w:K,y0:0,y1:H});
   ge_re.mz=0;ge_weg(fe?[...ge_spur(P,x+42,34,62,.12,.5),...ge_linie(a+w+60,H+34,a+w+K*.5,H+34,3)]:[...ge_spur(P,a+20-P.w*.45,34,60,.08,.55),...ge_linie(a+w+90,H+34,a+w+K*.5,H+34,3)],5);ge_schatz(a+w+70,28);if(H>170)ge_schatz(a+w+70,124,3);return a+w+K-x}
 /* Drehende Generatoren: unten herum oder oben herum */
 function ge_dreher(x,v,oben){const y=oben?395:195,X_=x+160;ge_tor(x+6,308,[[0,0,0,0]],{dr:{x:X_,y,r:92,a:rnd(0,3),om:.9*(Math.random()<.5?-1:1)},K:oben?[[X_,420]]:undefined,F:oben?undefined:[[X_,175]]});ge_weg(ge_kurve(x-v*.35,x+320+v*.3,u=>oben?125:420));return 320}
@@ -5082,19 +5264,24 @@ function ge_waehl(m,lohn,aus,kurz){const R=ge_re,b=bezirk(m),alle=GE_NAMEN.filte
 const GE_AUF=['sperre','platte','kiste','lauf','reihe','platte'];
 function ge_weiter(){const m=lastX/60,v=tempo(m),s=HARD(m),R=ge_re,r0=ge_ruhe(m)*v*lerp(1,.74,cl((m-700)/900,0,1)),B=be_vor(lastX),A_=be_hint(lastX),rest=B-lastX,b=bezirk(m),ke=typeof ketteWartet==='function'&&ketteWartet()&&S.stufe<5,re=ge_rettung(),r=ke?Math.min(r0,v*(ge_raum===2?1.15:1.6)):r0;let k,kurz=false;
   // Schwelle: vorher wird es dünner, eine letzte klare Aufgabe, dann freie Fahrt bis 1,9 s hinter dem Portal
-  const nah=ke?1.5:2.2,weit=ke?(ge_raum===2?1.25:1.6):1.9;const glied=B=>{if(!ke||R.gp===B||!freieBahn(B-v*.3,B+v*.3))return;R.gp=B;const a=O.length;put('glied',B-30,60,{y:[150,290,280][ge_raum],p:rnd(0,6)});ge_heben(a,ge_raum)};
+  const kt=kt_plan(lastX,v);if(kt){lastX=kt;return}const sp=cl((m-500)/500,0,1),nah=ke?1.5:lerp(2.2,1.1,sp),weit=ke?(ge_raum===2?1.25:1.6):lerp(1.9,1.25,sp); /* später im Lauf kein Leerlauf an der Grenze: kürzer, und eine Mutternlinie führt hindurch */const glied=B=>{if(!ke||R.gp===B||!freieBahn(B-v*.3,B+v*.3))return;R.gp=B;const a=O.length;put('glied',B-30,60,{y:[150,290,280][ge_raum],p:rnd(0,6)});ge_heben(a,ge_raum)};
   if(A_>0&&lastX<A_+v*weit){glied(A_);lastX=A_+v*weit;return}if(rest<v*nah){
     // Läuft eine Kette, hängt mitten im Portal ein Kettenglied: Auch auf der Brücke reißt sie nie ab
-    glied(B);lastX=B+v*weit;return}if(rest<v*5)kurz=true;
+    glied(B);if(!ke&&sp>.3&&R.mB!==B){R.mB=B;R.mz=0;const c=G.length,[y0,y1]=[[34,34],[190,390],[180,380]][ge_raum],u=Math.random()<.5;ge_weg(ge_kurve(B-v*.55,B+v*.65,q=>lerp(u?y0:y1,u?y1:y0,ss(q))),5);for(let i=c;i<G.length;i++)G[i].y+=GE_RA[ge_raum].u}lastX=B+v*weit;return}if(rest<v*5)kurz=true;
   const i=R.i[ge_raum]++;
   if(ge_raum===0&&i<6&&m<130&&!ke)k=GE_AUF[i];else{const e=!kurz&&GE_ERST.find(([a,n])=>GE_M[n].raum===ge_raum&&m>=a&&!R.erst[n]),neu=b.neu[ge_raum];
-    if(R.chance){R.chance=0;k=ge_chance(m)}else if(ke&&!kurz)k=ge_aus(GE_KE,m)||ge_waehl(m,0,1);else if(ke)k=ge_chance(m);else if(re&&!kurz&&Math.random()<.72)k=ge_aus(GE_RE,m)||ge_waehl(m,0,1);else if(R.bz[ge_raum]!==b.i&&!kurz&&neu&&GE_M[neu]&&ge_passt(neu,b)&&m>=GE_M[neu].ab&&m-b.von<120){k=neu;R.bz[ge_raum]=b.i}else if(R.auf>=(m<900?2:3)||R.gr>1)k=ge_waehl(m,1);else if(R.ohne)k=e&&GE_M[e[1]].aus?e[1]:ge_waehl(m,0,1,kurz);else if(e)k=e[1];else k=ge_waehl(m,0,0,kurz)}
-  const q=GE_M[k];R.erst[k]=1;R.wo[k]=m;R.l=[k,...R.l].slice(0,3);if(q.lohn){R.auf=R.gr=0;R.mz=Math.min(R.mz,lastX);lastX+=ge_bauen(k,lastX,v,s,m)+r*(ge_raum===2?.15:.4)}else{R.auf++;R.ohne=q.aus?0:1;R.gr=q.gross&&m<1100?R.gr+1:0;lastX+=ge_bauen(k,lastX,v,s,m);if(ge_raum===2&&r>v*.9&&!ke&&Math.random()<.6){const w=Math.min(r*.42,v*.8),y=cl(lastC,150,430)+GE_RA[2].u;ge_zone('ader',lastX+r*.06,w,y-rnd(110,170),y+rnd(120,180))}lastX+=r*(ge_raum===2?.5:1)}}
+    if(R.chance){R.chance=0;k=ge_chance(m)}else if(ke&&!kurz)k=ge_aus(GE_KE,m)||ge_waehl(m,0,1);else if(ke)k=ge_chance(m);/* P1: lange kein Wechselfenster, dann sicher ein Auslöser, höchstens jede zweite Aufgabe */else if(!R.hu&&!kurz&&m>150&&!e&&typeof ketteHungrig==='function'&&ketteHungrig()){R.hu=2;k=ge_chance(m)}else if(re&&!kurz&&Math.random()<.72)k=ge_aus(GE_RE,m)||ge_waehl(m,0,1);else if(R.bz[ge_raum]!==b.i&&!kurz&&neu&&GE_M[neu]&&ge_passt(neu,b)&&m>=GE_M[neu].ab&&m-b.von<120){k=neu;R.bz[ge_raum]=b.i}else if(R.auf>=(m<900?2:3)||R.gr>1)k=ge_waehl(m,1);else if(R.ohne)k=e&&GE_M[e[1]].aus?e[1]:ge_waehl(m,0,1,kurz);else if(e)k=e[1];else k=ge_waehl(m,0,0,kurz)}
+  const q=GE_M[k];R.erst[k]=1;R.wo[k]=m;R.l=[k,...R.l].slice(0,3);if(q.lohn){R.auf=R.gr=0;R.mz=Math.min(R.mz,lastX);lastX+=ge_bauen(k,lastX,v,s,m)+r*(ge_raum===2?.15:.4)}else{R.auf++;R.ohne=q.aus?0:1;R.gr=q.gross&&m<1100?R.gr+1:0;lastX+=ge_bauen(k,lastX,v,s,m);if(ge_raum===2&&r>v*.9&&!ke&&Math.random()<.6){const w=Math.min(r*.42,v*.8),y=cl(lastC,150,430)+GE_RA[2].u;ge_zone('ader',lastX+r*.06,w,y-rnd(110,170),y+rnd(120,180))}if(R.hu)R.hu--;
+    // P1: Ab ×2 hängt nach der ersten und jeder zweiten Aufgabe (ab ×3 nach jeder) ein leicht erreichbares Glied mitten in der freien Strecke. Es ist ein Angebot: Liegen lassen kostet nichts (vp)
+    const luft=r*(ge_raum===2?.72:1);if(ke&&!kurz&&S.stufe>=CFG.kette.glied&&((R.gz=(R.gz||0)+1)%2===1||S.stufe>=CFG.kette.immer)){const a=O.length,w=Math.max(luft,v*1.25); /* genug Platz zum Holen UND Landen */put('glied',lastX+w*.5-30,60,{y:[150,290,cl(lastC,90,470)+16][ge_raum],p:rnd(0,6),vp:1});ge_heben(a,ge_raum);lastX+=w}else lastX+=luft}}
 /* Baut ein Muster und hebt alles Neue auf die Höhe des Raums */
 function ge_bauen(k,x,v,s,m){const a=O.length,b=G.length,c=ge_Z.length,w=GE_M[k].bau(x,v,s,m);ge_heben(a,GE_M[k].raum,b,c);return w}
 function ge_heben(a,raum,b=G.length,c=ge_Z.length){const d=GE_RA[raum].u;for(let i=a;i<O.length;i++){const o=O[i];if(d){for(const f of['y','c','yu','yo','yl','yh','mi','py','fu'])if(typeof o[f]==='number')o[f]+=d;if(o.L)o.L=o.L.map(q=>[q[0],q[1]+d,q[2],q[3]+d]);if(o.dr&&typeof o.dr==='object')o.dr.y+=d;for(const f of['K','F'])if(o[f])o[f]=o[f].map(([p,q])=>[p,q+d])}
     const A=GE_ART[o.k];[o.y0,o.y1]=A?A.y01(o):o.k==='mine'?[o.y-28,o.y+28]:o.k==='stein'?[o.c-o.q,o.c+o.q]:o.k==='birne'?[60,200]:o.k==='glied'?[o.y-34,o.y+34]:[0,o.h||0]}
-  if(d){for(let i=b;i<G.length;i++)G[i].y+=d;for(let i=c;i<ge_Z.length;i++){const z=ge_Z[i];z.y0+=d;z.y1+=d;if(z.P)for(const p of z.P){p[1]+=d;p[2]+=d}}}}
+  if(d){for(let i=b;i<G.length;i++)G[i].y+=d;for(let i=c;i<ge_Z.length;i++){const z=ge_Z[i];z.y0+=d;z.y1+=d;if(z.P)for(const p of z.P){p[1]+=d;p[2]+=d}}}
+  if(ge_allein())for(let i=O.length-1;i>=a;i--)if(O[i].k==='glied'){G.push({x:O[i].x+30,y:O[i].y,gross:1,wert:5,sch:1});O.splice(i,1)}}
+/* Nur noch ein Gadget: Ein Kettenglied hätte keine Wirkung, dort liegt stattdessen eine große Mutter */
+let ge_allein=()=>!C.some((q,i)=>i!==S.cur&&!q.out&&q.t!==C[S.cur].t);
 function section(k,v,s){const n=typeof k==='number'?GE_NAMEN[k%GE_NAMEN.length]:k;lastX+=ge_bauen(n,lastX,v,s,met())+v} // für Tests
 /* ---------- Prüfstrecken: fest und wiederholbar (gleicher Zufallskeim). pruefstrecke(name) räumt weg und baut ab S.x neu. Danach kommt nichts mehr ----------
    'schuss'  Kiste, Platte, Reihe, Lücke, Platte über der Lücke: früher, höchster, später Schuss
@@ -5186,6 +5373,8 @@ function ge_dampf(o,x,w){const q=ge_dq(o),a=ge_da(q),m=x+w/2,d=o.oben?1:-1,y0=o.
   else if(warn&&!calm)for(let i=0;i<3;i++){const u=(q*2.2+i*.33)%1;g.globalAlpha=.8*(1-u);g.fillStyle='#fff';g.beginPath();g.arc(m+Math.sin(i*3+q*9)*10*Z,ya+d*(8+58*u)*Z,(6+11*u)*Z,0,7);g.fill()}g.globalAlpha=1}
 function ge_lava(o,x,w){const y=Y(o.yo);we_schein('rot',x+w/2,y+20*Z,w*.5,.42);g.save();g.beginPath();g.rect(x,y-24*Z,w,Math.max(0,feldU-y+30*Z));g.clip();we_kachel(we_L.gleis.c,720,y-26*Z,150,S.x-px/Z,Math.max(0,x),Math.min(cw,x+w));g.restore();
   const n=Math.ceil(o.w/170);for(let i=0;i<n;i++){const t=(time*.55+h01(o.x+i,3))%1,a=x+(i+.5)*w/n+(h01(o.x,i)-.5)*60*Z,r=(calm?.5:Math.sin(Math.min(1,t*1.6)*3.14))*24*Z;if(r>1){g.fillStyle=F.ink;g.beginPath();g.arc(a,y+3*Z,r+3*Z,3.14,6.29);g.fill();g.fillStyle='#f2512a';g.beginPath();g.arc(a,y+3*Z,r,3.14,6.29);g.fill();g.fillStyle='#ffc2a8';g.beginPath();g.arc(a-r*.3,y-r*.3,r*.3,0,7);g.fill()}}
+  // Heiße Luft steigt auf: Sie trägt ihn ein wenig (logik.js, bohr.flug.auftrieb)
+  g.lineCap='round';g.strokeStyle='#ffb27a';for(let i=0;i<5;i++){const u=((calm?.4:time*.75)+i*.2+h01(o.x,i+5)*.2)%1,a=x+w*(.16+.17*i),b=y-(10+150*u)*Z,l=(16+22*Math.sin(u*3.14))*Z;g.globalAlpha=.5*Math.sin(u*3.14);g.lineWidth=3.6*Z;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+9*Z*Math.sin(u*9+i),b-l*.5,a,b-l);g.stroke()}g.globalAlpha=1;g.lineCap='butt';
   // Ufer mit Warnfeld: hier beginnt und endet das Becken
   for(const[a,s]of[[x,1],[x+w,-1]]){const b=46*Z,l=s>0?a-10*Z:a-b+10*Z;ge_re_(l,y-12*Z,b,feldU-y+20*Z,GF.dun);g.fillStyle=GF.weiss;g.fillRect(l,y-12*Z,b,18*Z);g.fillStyle=GF.rot;for(let i=0;i<3;i++)g.fillRect(l+(3+i*16)*Z,y-12*Z,8*Z,18*Z)}}
 const ge_ho=()=>GE_RA[ge_raum].o+14;
@@ -5223,7 +5412,7 @@ function ge_malen(dt,L=O,Zs=ge_Z){if(!ge_B||ge_B.z!==Z0){ge_bilder();ge_B.z=Z0}g
     we_schein('rot',mx,my+50*Z,120*Z,.3);ge_teil('cont',mx-s_*46*Z,my+(46*c)*Z,.68,.76,-gr*-1);ge_lampe(mx-50*Z,my+54*Z,calm||Math.sin(time*6+o.p)>0)}
   if(o.k==='klappe')ge_klappe(o,x,w);
   if(o.k==='drohne'&&o.an)ge_drohne(o)}
- if(L===O){ge_randwarn();ge_gelZeichen()}
+ if(L===O){kt_malen();ge_randwarn();ge_gelZeichen()}
  // Pistolenschuss auf die Mauer
  for(const q of ge_T){const u=(time-q.t)/.12;if(u<0||u>1)continue;const a=lerp(q.a,q.c,Math.max(0,u*1.4-.5)),b=lerp(q.a,q.c,Math.min(1,u*1.8)),f=z=>lerp(q.b,q.d,(z-q.a)/(q.c-q.a||1));ge_li2(X(a),Y(f(a)),X(b),Y(f(b)),[13,6],['#ffbd16','#fffbe6'])}}
 /* Bodenstacheln: Leiste mit fünf Rohren, die Spitzen lugen vor dem Stoß zitternd heraus */
@@ -5569,14 +5758,15 @@ function ui_schichten(w){const r=Math.min(3,Math.max(1,RES)),id=w.toFixed(1)+'|'
   return ui_lager[id]=L}
 /* Schutz-Zeichen: ein türkiser Schild legt sich um das Herz (Trümmer fangen einen Treffer ab) */
 const ui_schutz=()=>ui_vor('schutz',44,46,x=>{const p=new Path2D('M0 -17L14.500 -11.500V0Q14.500 10 0 18Q-14.500 10 -14.500 0V-11.500Z');x.strokeStyle=F.ink;x.lineWidth=7;x.stroke(p);x.save();x.shadowColor=ui_TK;x.shadowBlur=8*x.getTransform().a;x.strokeStyle=ui_TK;x.lineWidth=3.600;x.stroke(p);x.restore();x.fillStyle='#0e3444';x.fill(p);x.translate(0,-.5);x.scale(1.05,1.05);ui_herz(x,ui_HERZROT,'#ffc2b8')});
-/* Eine Karte, Ursprung oben links. k={t,out}, o={an aktiv, wahl Kombo möglich, puls 0..1, lad 0..1 Fortschritt bis bereit, q Bruch (0 ganz, 1 Endlage), letzt 0..1 rotes Pulsieren} */
+/* Eine Karte, Ursprung oben links. k={t,out}, o={an aktiv, wahl Kombo möglich, fin dieser Wechsel zündet den Overdrive (Goldrand und derselbe Blitz wie am Ende der Kette), puls 0..1, lad 0..1 Fortschritt bis bereit, q Bruch (0 ganz, 1 Endlage), letzt 0..1 rotes Pulsieren} */
 function karte(c,w,h,k,o={}){const L=ui_schichten(w),t=k.t,e=L.e,z=b=>c.drawImage(b,-L.m,-L.m,L.W,L.W);
   if(k.out){const q=o.q??1;z(L.mulde);for(const i of[0,1]){const px=w*(i?.74:.26);c.save();c.translate(px+(i?1.300:-2.600)*e*q,w/2+(i?3.600:.2)*e*q);c.rotate((i?6.500:-5)*RAD*q);c.translate(-px,-w/2);z(L.halb[t*2+i]);c.restore()}return}
   if(o.letzt){c.save();c.globalAlpha*=o.letzt;z(L.rot);c.restore()}
   const p=o.lad??1;if(!o.an&&!o.wahl){if(p>=1){z(L.norm[t]);return}z(L.dunkel[t]);if(p>0){c.save();c.beginPath();c.moveTo(w/2,w/2);c.arc(w/2,w/2,w*1.3,-Math.PI/2,-Math.PI/2+6.2832*p);c.closePath();c.clip();z(L.norm[t]);c.restore();c.save();c.lineCap='butt';c.lineJoin='round';c.setLineDash([L.U*p,L.U*2]);c.strokeStyle='#fdf8ec';c.lineWidth=3.400*e;c.stroke(L.ring);c.restore()}z(L.platte);return}
   z((o.an?L.gelb:L.tk)[t]);const b=L.gad[t];if(b){const v=(o.an?1.05:.98)+(o.puls||0)*.08;c.save();c.translate(w/2-(o.wahl?-1.5:1.5)*e,w/2+(o.wahl?-1:1.5)*e);c.rotate((ui_T[t].a+(o.puls||0)*4)*RAD);c.drawImage(b,-b.ui_w/2*v,-b.ui_h/2*v,b.ui_w*v,b.ui_h*v);c.restore()}
   if(o.wahl){z(L.platteT);z(L.glied);
-    if(o.erg){const q=ui_ergB(o.erg,w);c.drawImage(q,w/2-q.ui_w/2,w-q.ui_h*.62,q.ui_w,q.ui_h)}}
+    if(o.fin){const q=ui_zuend('an'),v=w/52*(1.02+.16*(o.puls||0));c.save();c.strokeStyle=F.ink;c.lineWidth=7*e;c.lineJoin='round';c.stroke(L.ring);c.strokeStyle='#ffbd16';c.lineWidth=3.800*e;c.stroke(L.ring);c.restore();z(L.platteT);z(L.glied);c.drawImage(q,w/2-q.ui_w/2*v,w-q.ui_h*.68*v,q.ui_w*v,q.ui_h*v)}
+    else if(o.erg){const q=ui_ergB(o.erg,w);c.drawImage(q,w/2-q.ui_w/2,w-q.ui_h*.62,q.ui_w,q.ui_h)}}
   // Letztes Leben: nur das Herz schlägt
   if(o.letzt&&o.an){z(L.platteG);c.save();c.translate(w-5.500*e,5.900*e);const v=.9*e*(1+.2*o.letzt);c.scale(v,v);ui_herz(c,ui_HERZROT,'#ffc2b8');c.restore()}}
 
@@ -5719,6 +5909,14 @@ function ui_bruchMal(e,x,y,w){const t=e.br;if(t>.62||calm)return;const p=cl(t/.4
   if(t<.4){const r=1+.95*(1-(1-p)**2);for(const[l,f]of[[11,F.ink],[7,F.rot]]){g.globalAlpha=1-p*p;g.lineWidth=l*(1-p)+1;g.strokeStyle=f;g.stroke(o(r))}}
   if(t<.1){g.globalAlpha=1-t/.1;g.fillStyle='#fff';g.fill(o(1.1))}
   const u=cl((t-.12)/.5,0,1),s=w/56*2.500*Math.min(1,ui_aus(cl(t/.12,0,1),2.500));g.globalAlpha=1-cl((u-.55)/.45,0,1);g.translate(0,-w*.62-6*Math.min(1,t/.1));for(const i of[0,1]){g.save();const d=i?1:-1;g.translate(d*(26*u+(u?2:0)),-34*u+92*u*u);g.rotate(d*u*1.1);g.scale(s,s);ui_herz(g,ui_HERZROT,i?null:'#ffc2b8',i);g.restore()}g.restore();g.globalAlpha=1}
+/* ---------- Rekordlinie ----------
+   Eine dünne goldene Strichlinie steht in der Welt genau dort, wo der alte Rekord endete, oben mit Fähnchen. Gestrichelt, ohne Köpfe und ohne Rot, damit sie nie wie ein Laser aussieht.
+   Beim Überqueren läuft einmal ein goldener Streifen von ihr weg. Nicht in Testlauf und Einführung und nicht vor dem ersten Rekord */
+let ui_rekT=9;const ui_fahne=()=>ui_vor('rekf',40,34,x=>{const p=new Path2D('M-14 -13H13L6 -3L13 7H-14Z');x.strokeStyle=F.ink;x.lineWidth=6;x.stroke(p);x.fillStyle='#ffbd16';x.fill(p);x.fillStyle=F.ink;x.fill(new Path2D('M-9 -9H1V-7H4V-3.500Q4 -1 1 -1Q-.500 1.200 -2.600 1.600V3H0V5H-8V3H-5.400V1.600Q-7.500 1.200 -9 -1Q-12 -1 -12 -3.500V-7H-9Z'))});
+function ui_rekMal(dt){ui_rekT+=dt;if(!best||S.test||LERN.an||st!=='play'&&st!=='paused')return;const x=X((best+1)*60),o=ui_rand().t+62,u=cl(ui_rekT/.45,0,1);if(x<-60||x>cw+30)return;
+  const a=cl((cw+30-x)/80,0,1)*(1-cl((S.x-(best+1)*60-40)/200,0,1));if(a<=0&&u>=1)return;
+  if(u<1&&!calm){const w=90*(1-(1-u)**2);g.globalAlpha=(1-u)*.55;const v=g.createLinearGradient(x-w,0,x+w,0);v.addColorStop(0,'#ffbd1600');v.addColorStop(.5,'#ffe48a');v.addColorStop(1,'#ffbd1600');g.fillStyle=v;g.fillRect(x-w,0,2*w,ch)}
+  g.globalAlpha=a*.85;g.strokeStyle='#0a0e17';g.setLineDash([9,8]);g.lineCap='butt';g.lineWidth=4;g.beginPath();g.moveTo(x,o);g.lineTo(x,ui_frei().unten);g.stroke();g.strokeStyle='#ffd45a';g.lineWidth=2;g.stroke();g.setLineDash([]);g.globalAlpha=a;ui_setz(ui_fahne(),x+13,o+4,1);g.globalAlpha=1}
 /* ---------- Letzte Chance: das verlorene Herz in drei Teilen ----------
    Herzen kennt jedes Kind. Auf der Karte, die zurückkommen kann, liegt ein großes leeres Herz über dem blassen Gadget. Jede Aktion füllt ein Drittel, das nächste blinkt.
    WAS zu tun ist, steht nicht auf der Karte, sondern dort, wo er hinschaut: Am Ziel hängt dasselbe Herz (ui_herzZiel). Es gibt kein eigenes Zeichen je Gadget mehr */
@@ -5767,7 +5965,7 @@ const ui_scheinB=()=>ui_vor('schein',104,104,x=>{const p=new Path2D(ui_okt(-27,-
 function ui_licht_(q,e,w,p){const s=w/52*(1.02+.06*p);g.globalAlpha=e.pf*(.6+.4*p);{const b=ui_scheinB(),W=b.ui_w*s,o=.2;g.drawImage(b,0,b.height*o,b.width,b.height*(1-o),q.x+w/2-W/2,q.y+w/2+e.y+2-W/2+W*o,W,W*(1-o))};g.globalAlpha=1}
 function ui_platzRing(q,e,w){const u=ui_bu/.42;if(u>=1||calm)return;const v=1-(1-u)**2;for(const[d,b,f]of[[0,5,'#eaffff'],[.14,3,ui_TK]]){const z=cl(v-d,0,1),n=w*(1.1+.34*z);g.globalAlpha=(1-u)*e.pf;g.strokeStyle=f;g.lineWidth=b*(1-u)+1;g.stroke(new Path2D(ui_okt(q.x+w/2-n/2,q.y+w/2+e.y-n/2,n,n,9*w/56*n/w)))}g.globalAlpha=1}
 function hud(dt){ui_uhr+=dt;if(ui_S!==S)ui_einstieg();ui_ein+=dt;const tot=st==='dead',Q=cards(),R=ui_rand(),dts=Math.min(dt,.02),w=Q[0].w,N=C.length;if(tot&&!S.ui_tod)S.ui_tod=ui_todLesen();
-  ui_hinweise();ui_missionTakt();ui_herzZiel(dt);
+  ui_hinweise();ui_missionTakt();ui_rekMal(dt);ui_herzZiel(dt);
   // Star-Move beginnt: das Gadget springt aus der Karte zum Helden
   if(S.star!==ui_starAlt){ui_starAlt=S.star;if(S.star&&S.star.karte!=null&&Q[S.star.karte]){const q=Q[S.star.karte];if(!DREI.an)ui_flug={t:0,x:q.x+w/2,y:q.y+w/2,i:S.star.karte,g:S.star.zu};const e=ui_k[S.star.karte];if(e){e.vs+=3}}}
   const raus=i=>tot?ss((S.dead-.55-i*.04)/.35)*130:0,moment=!!S.fen&&!tot&&C.some((_,i)=>wahl(i)),takt=calm?.6:Math.exp(-((ui_uhr*2.4)%1)*3.6),letzt=!tot&&N>1&&C.filter(k=>!k.out).length===1?(calm?.55:.38+.32*Math.sin(ui_uhr*5.2)):0;
@@ -5780,7 +5978,7 @@ function hud(dt){ui_uhr+=dt;if(ui_S!==S)ui_einstieg();ui_ein+=dt;const tot=st===
     const ret=S.rettung&&S.rettung.ziel===i&&!tot&&(e.weg&&!k.out||k.out&&!S.rettung.weg&&e.br>.75);
     if(ui_ein>e.w){ui_feder(e,'x','vx',0,dts);const wa_=!tot&&wahl(i);ui_feder(e,'y','vy',(wa_?-1:an?(moment?0:-2):0)+raus(i),dts,wa_?640:420,wa_?26:24);ui_feder(e,'s','vs',wa_?1.05:an&&!moment?1.05:1,dts,560,24)}
     const l=an?1:ui_laden(i);if(l>=1&&e.voll<1&&!an&&!k.out)e.vs+=4;e.voll=l;
-    const wa=!tot&&wahl(i),b=k.out&&e.br<.4&&!calm?Math.sin(e.br*70)*5*(1-e.br/.4):0,dx=e.x+b+(calm?0:Math.sin(shake[i]*22)*6*shake[i]);if(ret){ui_rettMal(dt,k,q,e,w);continue}g.save();g.translate(q.x+w/2+dx,q.y+w/2+e.y);g.scale(e.s,e.s);g.translate(-w/2,-w/2);karte(g,w,w,k,{an,wahl:wa,erg:wa&&N<5?C[S.cur].t+'-'+k.t:'',lad:l,puls:wa?takt:0,letzt:k.out?0:letzt,q:calm?1:e.br<.07?0:ui_aus(cl((e.br-.07)/.33,0,1),4.500)});g.restore();
+    const wa=!tot&&wahl(i),b=k.out&&e.br<.4&&!calm?Math.sin(e.br*70)*5*(1-e.br/.4):0,dx=e.x+b+(calm?0:Math.sin(shake[i]*22)*6*shake[i]);if(ret){ui_rettMal(dt,k,q,e,w);continue}g.save();g.translate(q.x+w/2+dx,q.y+w/2+e.y);g.scale(e.s,e.s);g.translate(-w/2,-w/2);karte(g,w,w,k,{an,wahl:wa,erg:wa&&N<5?C[S.cur].t+'-'+k.t:'',fin:wa&&S.stufe===KOMBO_STUFEN-1,lad:l,puls:wa?takt:0,letzt:k.out?0:letzt,q:calm?1:e.br<.07?0:ui_aus(cl((e.br-.07)/.33,0,1),4.500)});g.restore();
     e.pf=(e.pf||0)+((wa?1:0)-(e.pf||0))*(1-Math.exp(-dt*(wa?30:12)));if(wa)ui_platzRing(q,e,w);
     if(an&&S.kraft&&S.kraft.schild){const s_=w/56*(1.05+(calm?0:.05*Math.sin(ui_uhr*5)));ui_setz(ui_schutz(),q.x+w/2+e.x+w*.44,q.y+w/2+e.y-w*.42,s_)}}
   ui_impulsMal(Q,w);
@@ -5791,7 +5989,7 @@ function hud(dt){ui_uhr+=dt;if(ui_S!==S)ui_einstieg();ui_ein+=dt;const tot=st===
   if(ui_flug){const f=ui_flug;f.t+=dt;const p=f.t/.24;if(p>=1.25)ui_flug=null;else{const zx=X(S.x),zy=Y(S.y)-52*Z,b=ui_schichten(w).gad[f.g];if(b)for(let i=calm?0:3;i>=0;i--){const v=cl(p-i*.07,0,1),q=v*v*(3-2*v);if(p-i*.07<0||v>=1)continue;const x=lerp(f.x,zx,q),y=lerp(f.y,zy,q)-Math.sin(v*3.14)*34,s=1.4-.6*v;g.save();g.globalAlpha=i?.32-.08*i:1;g.translate(x,y);g.rotate(v*6.28);g.scale(s,s);g.drawImage(b,-b.ui_w/2,-b.ui_h/2,b.ui_w,b.ui_h);g.restore()}}}
   // Oben links: Weite, Trennstrich, Münzen auf einer Linie mit Pause und Schild. Darunter die kleine Zeile
   const m=met(),hm=Math.floor(m/100),hk=ui_hk(),mitte=R.t+34;if(hm>ui_hm){ui_hm=hm;ui_zv=6;ui_ka=.6;tone(660,.1,.07,990,'triangle');tone(990,.16,.06,1320,'triangle',.08)}ui_ka=Math.max(0,ui_ka-dt);{const o={p:ui_zp,v:ui_zv};ui_feder(o,'p','v',0,dts,420,22);ui_zp=o.p;ui_zv=o.v}
-  if(best&&m>best&&!ui_rekGes&&st==='play'&&!LERN.an&&!S.test){ui_rekGes=true;ui_ka=2.2;ui_zv=8;ui_zeile('rekord','REKORD!',2.2);uiSag('Rekord!');tone(784,.14,.09,1175,'triangle');tone(1175,.2,.08,1568,'triangle',.1)}
+  if(best&&m>best&&!ui_rekGes&&st==='play'&&!LERN.an&&!S.test){ui_rekGes=true;ui_rekT=0;ui_ka=2.2;ui_zv=8;ui_zeile('rekord','REKORD!',2.2);uiSag('Rekord!');ui_brumm(20);if(TO_K.rekord)ton('rekord');else{tone(784,.14,.09,1175,'triangle');tone(1175,.2,.08,1568,'triangle',.1)}}
   const ein=calm?0:(1-ss(ui_ein*4))*-110,GR=44*hk,gr=GR*(1+cl(ui_zp,-.1,.3)),gl=mitte+GR*.35+ein,t=ui_tsd(m),gelb=ui_ka>0?F.gelb:F.weiss;ui_zahl(t,R.l,gl+(gr-GR)*.35,gr,gelb);let x=R.l+ui_zahlB(t,GR)+5*hk;x+=ui_zahl('M',x,gl,23*hk,gelb)+13*hk;
   g.fillStyle='#5b6f9c';g.fillRect(x,mitte-13*hk+ein,1.500,26*hk);x+=14*hk;if(S.muttern>ui_mAlt){ui_mAlt=S.muttern;ui_mp=1}ui_mp=Math.max(0,ui_mp-dt*5);const mg=22*hk*(1+ui_mp*.25);ui_muX=x+10*hk;g.drawImage(ui_ikone(),ui_muX-mg/2,mitte-mg/2+ein,mg,mg);x+=25*hk;const mz=ui_tsd(S.muttern),mb=ui_zahlB('0'.repeat(Math.max(2,mz.length)),25*hk);ui_zahl(mz,x,mitte+25*hk*.35+ein,25*hk,F.weiss);x+=mb;
   if(S.test)ui_testMal(R,hk);ui_zeileMal(dt,R.l,mitte+38*hk,hk);ui_schildMal(dt,x+14,cw-R.r-44-16-(LERN.an?152:0),mitte,hk);if(!S.fen&&!ui_fremd())ui_toast(dt,R.l,0,hk)}
@@ -5802,7 +6000,7 @@ function ui_todLesen(){const t=C[S.cur].t,tief=(S.raum??(S.y<-30?2:0))===2;let o
   const gr=S.grund==='front'?'birne':S.grund;return{t,warum:gr||'',k:ui_TOD[gr]?gr:o?o.k:'',hart:!!(o&&(o.hart||o.un)),ris:o&&o.ris||0,dj:!!S.dj,luft:S.air>0||S.y>S.fl+12,heil:[0,1,2].map(a=>C.some(c=>c.t===a&&!c.out))}}
 /* Todesgrund: was war es, was hilft. Ein Satz, den man beim ersten Lesen versteht. Sprung = passt sich an, ob er schon in der Luft war */
 const ui_TOD={pit:['In die Grube gestürzt',0],block:['Gegen die Absperrung gelaufen',0],fass:['Gegen das Sprengfass gelaufen','triff es aus der Luft'],kiste:['Vorn gegen die Kiste gelaufen','spring drauf oder drüber'],platte:['In die Stacheln gelaufen',0],dorn:['In die Stacheln gelaufen',0],klappe:['Gegen das Tor gelaufen',0],turm:['Gegen den Turm gelaufen',0],spike:['In die Stacheln gelaufen',0],
-  mine:['Die Mine berührt','knapp daneben reicht'],tor:['Den Laser berührt','drüber oder drunter ist Platz'],presse:['Von der Presse erwischt','erst durch, wenn sie offen ist'],dampf:['In den Dampf geraten','pass die Pause ab'],strom:['In den Strom geraten','pass die Pause ab'],cont:['Gegen den Container geflogen','drüber oder drunter vorbei'],last:['Von der Kranlast getroffen','sie pendelt, halte Abstand'],birne:['Von der Abrissbirne getroffen','drüber oder drunter durch'],drohne:['Von der Drohne getroffen','weich aus, sobald sie zielt'],lava:['In die Glut gebohrt','lenk früher nach oben'],
+  mine:['Die Mine berührt','knapp daneben reicht'],riegel:['Vom Riegel am Tor erwischt','weg von der roten Fläche'],tor:['Den Laser berührt','drüber oder drunter ist Platz'],presse:['Von der Presse erwischt','erst durch, wenn sie offen ist'],dampf:['In den Dampf geraten','pass die Pause ab'],strom:['In den Strom geraten','pass die Pause ab'],cont:['Gegen den Container geflogen','drüber oder drunter vorbei'],last:['Von der Kranlast getroffen','sie pendelt, halte Abstand'],birne:['Von der Abrissbirne getroffen','drüber oder drunter durch'],drohne:['Von der Drohne getroffen','weich aus, sobald sie zielt'],lava:['In die Glut gebohrt','lenk früher nach oben'],
   stein:['Gegen Stahl gebohrt','Rot markiert bricht nie, lenk vorbei'],wand:['Gegen die Wand gekracht','erst zerstören, dann durch'],fels:['Gegen den Fels geprallt','flieg drum herum']};
 function ui_rat(T){if(!T)return null;const{t,warum:w,k,ris,dj,luft,hart}=T;let q=ui_TOD[ui_TOD[w]?w:k];if(!q)return{g:t,s:'Das war knapp: gleich noch mal.'};let[was,hilf]=q;
   if(k==='wand'||w==='wand'){if(t===2){was='Gegen Stahl gebohrt';hilf='Rot markiert bricht nie, lenk vorbei'}else if(t===0&&ris===1){was='Die Mauer stand noch';hilf='ein Schuss hat gefehlt'}else if(t===0)hilf='schieß sie vorher weg'}
@@ -6003,7 +6201,7 @@ const ui_LAB=[['momentum','Schwung','Mit jeder Kette schneller, bei ×5 Overdriv
 /* Drei Seiten: TESTLAUF (mitten in der Strecke beginnen), REGELN, TREFFER (die letzten 20, zum Ansehen und Kopieren) */
 let ui_lSeite='lauf',ui_tPl=load('kk-test',null),ui_tBl=0;if(!ui_tPl||!Array.isArray(ui_tPl.intakt)||!ui_tPl.intakt.length||!(ui_tPl.m>=0))ui_tPl={m:1600,intakt:[0,1,2],raum:0,keim:1};
 const ui_zeigt=()=>{try{return!!GE_ZEIG}catch{return false}},ui_zeigSetz=v=>{try{GE_ZEIG=v;save('kk-zeig',v)}catch{}};if(load('kk-zeig',false))ui_zeigSetz(true);
-const ui_QN={pit:'Grube',block:'Absperrung',fass:'Sprengfass',kiste:'Kiste',platte:'Stachelplatte',dorn:'Stacheln',klappe:'Tor',turm:'Turm',spike:'Stacheln',mine:'Mine',tor:'Laser',presse:'Presse',dampf:'Dampf',strom:'Strom',cont:'Container',last:'Kranlast',birne:'Abrissbirne',drohne:'Drohne',lava:'Glut',stein:'Stahl',wand:'Wand',fels:'Fels'},ui_kom=(v,n=1)=>v==null||!Number.isFinite(+v)?'?':(+v).toFixed(n).replace('.',',');
+const ui_QN={pit:'Grube',block:'Absperrung',fass:'Sprengfass',kiste:'Kiste',platte:'Stachelplatte',dorn:'Stacheln',klappe:'Tor',turm:'Turm',spike:'Stacheln',mine:'Mine',tor:'Laser',presse:'Presse',dampf:'Dampf',strom:'Strom',cont:'Container',last:'Kranlast',birne:'Abrissbirne',drohne:'Drohne',riegel:'Torriegel',lava:'Glut',stein:'Stahl',wand:'Wand',fels:'Fels'},ui_kom=(v,n=1)=>v==null||!Number.isFinite(+v)?'?':(+v).toFixed(n).replace('.',',');
 function ui_testLos(){save('kk-test',ui_tPl);ui_wisch(()=>{ui_unter.splice(0).forEach(i=>ui_an(i,false));teststart(ui_tPl)})}
 /* Kleines Schild unter der Pause, damit in jeder Aufnahme steht, was hier läuft */
 function ui_testMal(R,hk){g.save();g.font=`700 ${12*hk}px Inter,sans-serif`;g.textAlign='right';g.textBaseline='middle';const t=`TEST · Strecke ${S.test.keim} · ${ui_kom(S.vx/60)} M/s`,b=g.measureText(t).width+14*hk,x=cw-R.r,y=R.t+70*hk;g.fillStyle='#0a1226c8';g.beginPath();g.roundRect(x-b,y-10*hk,b,20*hk,5*hk);g.fill();g.fillStyle='#c3d1e8';g.fillText(t,x-7*hk,y+.5);g.restore()}
@@ -6200,15 +6398,15 @@ addEventListener('keydown',v=>{if(ha_hoch)return;if(v.code==='Space'&&!v.target.
 addEventListener('keyup',v=>{if(v.code==='Space')letGo()});
 const pause=()=>{if(st!=='play')return;st='paused';ha_los();wind&&wind.v.gain.setTargetAtTime(0,ac.currentTime,.05);uiZeig('paused')},resume=()=>{st='play';uiZeig('')};
 document.addEventListener('visibilitychange',()=>document.hidden?pause():ha_nach());
-window.kk_={teststart,trefferLog,trefferText,trefferWeg,get treffer_log(){return treffer_log},saat,sichtWeite,kamera,labor,laborSetzen,LABOR,saltoGrad,chance,verpasst,chanceAn,get protokoll(){return protokoll},set prot(v){protAn=!!v},get ev(){return S.ev},hit,fensterAuf,sternAn,burst,lokal,lo_winkel,streckeNeu,get lern(){return typeof LERN==='object'?LERN:null},pruef(n){return typeof pruefstrecke==='function'?pruefstrecke(n):null},get fps(){return ha_fps.w},get drei(){return DREI.an},burst,tick,get z(){return{x:X(S.x),y:Y(S.y),Z,Z0,gy,cw,ch,feldU,SR,ha_hoch}},only(k,n=6){O=[];G=[];V=[];signs=[];lastB=lastU=lastH=1e9;const v=base();let x=S.x+1000;for(let i=0;i<n;i++){const o={fass:[54,{h:50,vx:-200}],last:[56,{h:58,yy:680}],birne:[80,{p:rnd(0,6)}],pit:[v*.27,{falle:1}],feder:[84,{}],block:[64,{h:46}],turm:[56,{h:138}],hang:[90,{b:186}],gate:[76,{h:50,b:270}],mine:[56,{y:200,p:0}]}[k];put(k,x,...o);if(k==='feder')put('pit',x+84+v*.07,v*.5,{weit:1});x+=v*1.3}lastX=1e9;sec={end:1e12,next:0};return x},get V(){return V},get s(){return{st,S,C,O,time}},step,play:()=>{zugT=0;los()},start:play,get gemalt(){return[ha_mx,ha_my]},neu(M){S.x=M*60;if(typeof neueStrecke==='function')neueStrecke(S.raum,S.x+base()*2)},leistung,treffer:hit,leeren(){O=[];G=[];lastX=lastU=lastH=1e12;if(typeof pl_x!=="undefined")pl_x=1e12},abstandZu,koerper,RAUM,press,letGo,tap,runBot,bot,cards,met,haltung,held,get pose(){return pose},set still(v){still=v},set stumm(v){stumm=v},set deck(d){deck=d},get deck(){return deck},slots,base,tempo,kurve,ruheAbstand,CFG,get VW(){return VW},get gelernt(){return gelernt},set gelernt(v){gelernt=v},sect(k){O=[];G=[];signs=[{k,x:S.x+1100}];lastX=lastU=lastH=S.x+1100;const v=base();section(k,v,.2);sec={end:lastX+3000,next:(k+1)%3};signs.push({k:sec.next,x:sec.end})},get signs(){return signs}};let still=false,stumm=false;
+window.kk_={torFrei,torAuf,ovF,ovWeg,teststart,trefferLog,trefferText,trefferWeg,get treffer_log(){return treffer_log},saat,sichtWeite,kamera,labor,laborSetzen,LABOR,saltoGrad,chance,verpasst,chanceAn,get protokoll(){return protokoll},set prot(v){protAn=!!v},get ev(){return S.ev},hit,fensterAuf,sternAn,burst,lokal,lo_winkel,streckeNeu,get lern(){return typeof LERN==='object'?LERN:null},pruef(n){return typeof pruefstrecke==='function'?pruefstrecke(n):null},get fps(){return ha_fps.w},get drei(){return DREI.an},burst,tick,get z(){return{x:X(S.x),y:Y(S.y),Z,Z0,gy,cw,ch,feldU,SR,ha_hoch}},only(k,n=6){O=[];G=[];V=[];signs=[];lastB=lastU=lastH=1e9;const v=base();let x=S.x+1000;for(let i=0;i<n;i++){const o={fass:[54,{h:50,vx:-200}],last:[56,{h:58,yy:680}],birne:[80,{p:rnd(0,6)}],pit:[v*.27,{falle:1}],feder:[84,{}],block:[64,{h:46}],turm:[56,{h:138}],hang:[90,{b:186}],gate:[76,{h:50,b:270}],mine:[56,{y:200,p:0}]}[k];put(k,x,...o);if(k==='feder')put('pit',x+84+v*.07,v*.5,{weit:1});x+=v*1.3}lastX=1e9;sec={end:1e12,next:0};return x},get V(){return V},get s(){return{st,S,C,O,time}},step,play:()=>{zugT=0;los()},start:play,get gemalt(){return[ha_mx,ha_my]},neu(M){S.x=M*60;if(typeof neueStrecke==='function')neueStrecke(S.raum,S.x+base()*2)},leistung,treffer:hit,leeren(){O=[];G=[];lastX=lastU=lastH=1e12;if(typeof pl_x!=="undefined")pl_x=1e12},abstandZu,koerper,RAUM,press,letGo,tap,runBot,bot,cards,met,haltung,held,get pose(){return pose},set still(v){still=v},set stumm(v){stumm=v},set deck(d){deck=d},get deck(){return deck},slots,base,tempo,kurve,ruheAbstand,CFG,get VW(){return VW},get gelernt(){return gelernt},set gelernt(v){gelernt=v},sect(k){O=[];G=[];signs=[{k,x:S.x+1100}];lastX=lastU=lastH=S.x+1100;const v=base();section(k,v,.2);sec={end:lastX+3000,next:(k+1)%3};signs.push({k:sec.next,x:sec.end})},get signs(){return signs}};let still=false,stumm=false;
 reset();ha_neu();new ResizeObserver(size).observe(stage);
 Promise.all([bereit,document.fonts?.load?.('20px Wicked').catch(()=>0)]).then(()=>{uiDa=true;ha_nach();document.body.classList.add('da');requestAnimationFrame(frame)});
 
 }
 </script>
 <script>
-/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798625878 und 30.12. 11:17 setzt build.py */
-(()=>{const V=1798625878,T='30.12. 11:17',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
+/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798629635 und 30.12. 12:20 setzt build.py */
+(()=>{const V=1798629635,T='30.12. 12:20',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
 if(location.search)try{history.replaceState(null,'',location.pathname)}catch{}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 let neu=0,zurueck=performance.now(),laeuft=false,nochmal=false,zuletzt=0;
