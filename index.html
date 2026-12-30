@@ -156,7 +156,7 @@ div.sw{font:400 22px/1 Wicked,system-ui,sans-serif}.sw .dreifuenf{flex:none;disp
 #lab .tafel{width:min(100%,780px);padding:calc(20*var(--e)) calc(26*var(--e)) calc(6*var(--e))}#lab .tafel::before{content:'';position:absolute;z-index:1;left:22px;right:22px;top:7px;height:calc(8*var(--e));background:repeating-linear-gradient(-55deg,#8ea2c4 0 9px,#141f38 9px 18px)}
 .dreifuenf{flex:none;display:flex;align-items:center;padding:2px;border-radius:9px;background:#0d1528;border:2px solid #45567a}.dreifuenf>b{min-width:42px;text-align:center;font:400 20px/1 Wicked,sans-serif;color:var(--weiss)}.dreifuenf button:disabled{opacity:.25}
 #labtab button{width:auto;padding:0 13px;font-size:17px;letter-spacing:.03em}
-#labor{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:32px}#labor .sw{height:calc(78*var(--e))}#labor .sw span{white-space:normal;font-size:20px}#labor small{text-wrap:balance}#labAn.leer em{background:none;color:var(--stahl);box-shadow:inset 0 0 0 2px #45567a}
+#labor{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:32px}#labor .sw{height:calc(64*var(--e))}#labor .sw span{white-space:normal;font-size:20px}#labor small{text-wrap:balance}#labAn.leer em{background:none;color:var(--stahl);box-shadow:inset 0 0 0 2px #45567a}
 #labor.lauf .dreifuenf{gap:3px}#labor.lauf .dreifuenf button{width:44px}#labor.lauf [data-m]{width:auto;min-width:40px;padding:0 7px;font-size:17px}#labor canvas{display:block;width:30px;height:30px;margin:auto}#labor.lauf [aria-checked=false] canvas{opacity:.35;filter:grayscale(1)}
 #labLos{align-self:center;font-size:calc(28*var(--e))!important;height:calc(58*var(--e))!important}#labor.lauf>p{grid-column:1/-1;font:400 13px/1 Inter,sans-serif;color:var(--hell);text-align:center;padding:calc(4*var(--e)) 0 calc(10*var(--e))}
 #labor.treffer{display:block}#labor ul li{display:flex;align-items:center;gap:14px;height:calc(52*var(--e));border-bottom:1.5px solid #2b3b60}#labor li>b{flex:none;width:78px;font:400 20px/1 Wicked,sans-serif;letter-spacing:.03em}#labor li>span{flex:1}#labor strong{display:block;font:700 15px/1.1 Inter,sans-serif}#labor li small{display:block;font:400 12.5px/1.2 Inter,sans-serif;color:var(--hell);white-space:nowrap;margin-top:3px}#labor li em{flex:none;width:58px;text-align:right;font:700 16px/1 Inter,sans-serif}#labor li .kurz{color:var(--gelb)}
@@ -6197,7 +6197,7 @@ function ui_schalter(){$('#zuLab').classList.toggle('teil',Object.keys(LABOR).so
   if(menu_)$('#lernNeu').onclick=()=>{LERN.neu();ui_wisch(()=>{ui_unter.splice(0).forEach(i=>ui_an(i,false));play()})};
   $$('#schalter .dreifuenf button').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;$$('#schalter .dreifuenf button').forEach(q=>q.setAttribute('aria-checked',q===b));wake();tone(n>3?620:480,.1,.08,n>3?880:640,'triangle');ui_brumm(8);ui_plaetze(n)})}
 /* ---------- Testlabor: jede neue Regel einzeln an und aus. Bleibt gespeichert, gilt sofort ---------- */
-const ui_LAB=[['momentum','Schwung','Mit jeder Kette schneller, bei ×5 Overdrive'],['praezision','Präzision','Blaster: Mittige Treffer geben noch einen Schuss'],['risiko','Risiko','Handbooster: Knapp vorbei verstärkt den Stoß'],['tiefe','Tiefe','Bohrer: Von tief unten bricht er weiter aus'],['chance','Letzte Chance','Nur ein Gadget übrig: Dreimal Können holt eins zurück']];
+const ui_LAB=[['tempo','Neues Tempo','Ab 1.000 M mehr Zeit zum Reagieren. Aus: altes Tempo'],['momentum','Schwung','Mit jeder Kette schneller, bei ×5 Overdrive'],['praezision','Präzision','Blaster: Mittige Treffer geben noch einen Schuss'],['risiko','Risiko','Handbooster: Knapp vorbei verstärkt den Stoß'],['tiefe','Tiefe','Bohrer: Von tief unten bricht er weiter aus'],['chance','Letzte Chance','Nur ein Gadget übrig: Dreimal Können holt eins zurück']];
 /* Drei Seiten: TESTLAUF (mitten in der Strecke beginnen), REGELN, TREFFER (die letzten 20, zum Ansehen und Kopieren) */
 let ui_lSeite='lauf',ui_tPl=load('kk-test',null),ui_tBl=0;if(!ui_tPl||!Array.isArray(ui_tPl.intakt)||!ui_tPl.intakt.length||!(ui_tPl.m>=0))ui_tPl={m:1600,intakt:[0,1,2],raum:0,keim:1};
 const ui_zeigt=()=>{try{return!!GE_ZEIG}catch{return false}},ui_zeigSetz=v=>{try{GE_ZEIG=v;save('kk-zeig',v)}catch{}};if(load('kk-zeig',false))ui_zeigSetz(true);
@@ -6405,8 +6405,8 @@ Promise.all([bereit,document.fonts?.load?.('20px Wicked').catch(()=>0)]).then(()
 }
 </script>
 <script>
-/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798629635 und 30.12. 12:20 setzt build.py */
-(()=>{const V=1798629635,T='30.12. 12:20',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
+/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798629741 und 30.12. 12:22 setzt build.py */
+(()=>{const V=1798629741,T='30.12. 12:22',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
 if(location.search)try{history.replaceState(null,'',location.pathname)}catch{}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 let neu=0,zurueck=performance.now(),laeuft=false,nochmal=false,zuletzt=0;
