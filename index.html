@@ -2389,17 +2389,19 @@ const WE_ORD=['himmel','wasser','wolk','fern','hfern','stadt','schiff','kran','b
 let we_alt={};
 function mix(){const q=be_licht(S.x/60),fest=typeof q==='number',i=fest?q:q[0],j=fest?q:q[1],u=fest?0:Math.round(ss(q[2])*40)/40,k=i*100+j*10+u;if(k===we_stufe)return;const alles=we_stufe<0;we_stufe=k;const A=WE_STIM[i],B=WE_STIM[j],m=k=>we_mi(A[k],B[k],u),d=m('d'),paar=(c,q)=>[c,we_mi(c,d,q)];
   sky=A.h.map((c,j)=>we_rgb(we_mi(c,B.h[j],u)));const W=[we_mi(A.wa[0],B.wa[0],u),we_mi(A.wa[1],B.wa[1],u)];
-  const T=we_t={i,j,u,li:lerp(A.li,B.li,u),st:lerp(A.st,B.st,u),D:d,W,d:we_rgb(d),F:{wolk:[we_mi(A.w[0],B.w[0],u),we_mi(A.w[1],B.w[1],u)],fern:paar(we_mi(m('f'),d,.15),.6),hfern:paar(we_mi(m('f'),d,.1),.35),stadt:paar(m('s'),.55),kran:paar(we_mi(m('s'),m('b'),.35),.3),schiff:paar(we_mi(m('s'),m('b'),.5),.18),bahn:paar(m('b'),.3),nah:[m('m'),m('m')],hnah:[m('m'),m('m')],vorn:paar(m('v'),.1),trasse:[we_mi(m('v'),m('m'),.45),m('v')],nebel:[we_mi(d,[255,255,255],.1),d]}};
+  const T=we_t={i,j,u,li:lerp(A.li,B.li,u),st:lerp(A.st,B.st,u),D:d,W,d:we_rgb(d),F:{wolk:[we_mi(A.w[0],B.w[0],u),we_mi(A.w[1],B.w[1],u)],fern:paar(we_mi(m('f'),d,.15),.6),hfern:paar(we_mi(m('f'),d,.1),.35),stadt:paar(m('s'),.55),kran:paar(we_mi(m('s'),m('b'),.35),.3),schiff:paar(we_mi(m('s'),m('b'),.5),.18),bahn:paar(m('b'),.3),nah:[we_mi(m('m'),d,.1),we_mi(m('m'),d,.1)],hnah:[we_mi(m('m'),d,.13),we_mi(m('m'),d,.13)],vorn:paar(m('v'),.1),trasse:[we_mi(m('v'),m('m'),.45),m('v')],nebel:[we_mi(d,[255,255,255],.1),d]}};
   T.n=we_rgb(m('v'));T.nah=we_rgb(m('m'));T.kante=we_rgb(we_mi(m('m'),we_mi(A.h[4],B.h[4],u),.42));T.hell=we_rgb(we_mi(m('b'),we_mi(A.h[3],B.h[3],u),.3));T.zug=we_rgb(we_mi(m('b'),[235,242,255],.5));T.zug2=we_rgb(we_mi(m('b'),[20,30,60],.25));T.glanz=we_rgb(we_mi(W[0],[255,244,214],.6));night=T.st;
   for(const k of WE_ORD)if(!we_offen.includes(k))we_offen.push(k);if(alles)we_faerbenAlle()}
 const we_bilder=new Set();
 function we_faerbenAlle(){while(we_offen.length){const k=we_offen.shift();if(we_noetig(k))we_faerben(k)}}
 const we_L={erde:{},lava:[],wolke:[],zep:{},jet:{},gleiter:{},kegel:{}}; // leere Fächer: effekte.js friert sie beim Laden ein
 const WE_SCH={fern:.5,stadt:.75,hfern:.4,kran:.7},WE_LI={fern:.25,stadt:.55,hfern:.45,kran:.7,schiff:.8,nah:.5,hnah:.7,vorn:.7,bahn:.8,trasse:.9};
+/* Fensterlichter einer Ebene malen, was rechts übersteht, erscheint links wieder */
+function we_lichter(x,L,al){for(const q of L.li){if(q.fn){x.save();x.globalAlpha=al;const a=x.globalAlpha;q.fn(new Proxy(x,{get:(o,k)=>typeof o[k]==='function'?o[k].bind(o):o[k],set:(o,k,v)=>{o[k]=k==='globalAlpha'?v*a:v;return true}}));x.restore();continue}x.fillStyle=q.f;for(const o of q.x+q.w>L.W?[0,-L.W]:[0]){x.globalAlpha=.16*al;x.fillRect(q.x+o-2.5,-q.y-q.h-2.5,q.w+5,q.h+5);x.globalAlpha=al;x.fillRect(q.x+o,-q.y-q.h,q.w,q.h)}}x.globalAlpha=1}
 function we_faerben(k){if(k==='himmel'){we_himmelBauen();return}if(k==='wasser'){we_wasserBauen();return}
-  const L=we_L[k];if(!L||!L.c)return;const x=L.x,w=L.c.width,h=L.c.height,T=we_t,f=T.F[k];x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.drawImage(L.maske,0,0);x.globalCompositeOperation='source-atop';
-  const G_=x.createLinearGradient(0,0,0,h);G_.addColorStop(0,we_rgb(f[0]));G_.addColorStop(1,we_rgb(f[1]));x.fillStyle=G_;x.fillRect(0,0,w,h);
-  if(L.schatten){x.globalAlpha=WE_SCH[k]||1;x.drawImage(L.schatten,0,0);x.globalAlpha=1}if(L.licht){x.globalAlpha=T.li*(WE_LI[k]||.7);x.drawImage(L.licht,0,0);x.globalAlpha=1}
+  const L=we_L[k];if(!L||!L.c)return;const x=L.x,w=L.c.width,h=L.c.height,T=we_t,f=T.F[k];x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-in'; // die Form steckt im Alphakanal und bleibt erhalten
+  const G_=x.createLinearGradient(0,0,0,h);G_.addColorStop(0,we_rgb(f[0]));G_.addColorStop(1,we_rgb(f[1]));x.fillStyle=G_;x.fillRect(0,0,w,h);x.globalCompositeOperation='source-atop';
+  if(L.schatten){x.globalAlpha=WE_SCH[k]||1;x.drawImage(L.schatten,0,0);x.globalAlpha=1}if(L.li.length){x.setTransform(L.r,0,0,L.r,0,L.H*L.r);we_lichter(x,L,T.li*(WE_LI[k]||.7));x.setTransform(1,0,0,1,0,0)}
   if(L.nebel){const q=L.r*L.nebel,N=x.createLinearGradient(0,h-q,0,h);N.addColorStop(0,we_rgba(T.D,0));N.addColorStop(1,we_rgba(T.D,k==='vorn'?.35:.9));x.fillStyle=N;x.fillRect(0,h-q,w,q)}x.globalCompositeOperation='source-over'}
 
 /* Himmel mit Sternen: ein Bild in Bildschirmgröße, wird nur bei Farbwechsel neu gemalt. Sonne und Mond stehen einzeln davor */
@@ -2411,18 +2413,20 @@ function we_himmelBauen(){const q=Math.min(dpr,1.5),w=Math.ceil(cw*q),h=Math.cei
 function we_wasserBauen(){let W=we_L.wasser;if(!W){const[c,x]=we_cv(8,128);W=we_L.wasser={c,x}}const T=we_t,G_=W.x.createLinearGradient(0,0,0,128);G_.addColorStop(0,we_rgb(we_mi(T.W[0],[255,255,255],.12)));G_.addColorStop(.06,we_rgb(T.W[0]));G_.addColorStop(.5,we_rgb(we_mi(T.W[0],T.W[1],.75)));G_.addColorStop(1,we_rgb(T.W[1]));W.x.fillStyle=G_;W.x.fillRect(0,0,8,128)}
 
 /* ---------- Bauen: eckige Formen, nahtlos kachelnd ---------- */
-function we_ebeneBauen(k,W,H,r,nebel,mit,fn){const[c,x]=we_cv(W*r,H*r),L={c,x,W,H,r,nebel,blink:[]},K=[null,null,null];['maske','schatten','licht'].forEach((n,i)=>{if(!mit.includes(i))return;const[a,b]=we_cv(W*r,H*r);L[n]=a;b.scale(r,r);b.translate(0,H);K[i]=b});we_L[k]=L;
+function we_ebeneBauen(k,W,H,r,nebel,mit,fn){const[c,x]=we_cv(W*r,H*r),L={c,x,W,H,r,nebel,blink:[],li:[]},K=[x,null];x.scale(r,r);x.translate(0,H);if(mit.includes(1)){const[a,b]=we_cv(W*r,H*r);L.schatten=a;b.scale(r,r);b.translate(0,H);K[1]=b}we_L[k]=L;
   // Alles, was rechts übersteht, erscheint links wieder
   const auf=(i,f)=>{const b=K[i];if(b)for(const o of[0,-W]){b.save();b.translate(o,0);f(b);b.restore()}};
   const weg=(b,p)=>{b.beginPath();p.forEach(([a,c],i)=>i?b.lineTo(a,-c):b.moveTo(a,-c));b.closePath()},farb=t=>t>0?`rgba(226,238,255,${t})`:`rgba(6,12,36,${-t})`;
-  const T={W,H,L,form(p,ton,al=1){auf(0,b=>{weg(b,p);b.globalAlpha=al;b.fillStyle='#fff';b.fill()});for(const i of[1,2])auf(i,b=>{b.globalCompositeOperation='destination-out';weg(b,p);b.fill()});if(ton)T.ton(p,ton)},
+  /* Lichter liegen als Liste vor (kein eigenes Bild): Was von einem späteren Haus verdeckt wird, fliegt heraus */
+  const drin=(p,x,y)=>{let q=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>y!==p[j][1]>y&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])q=!q;return q};
+  const T={W,H,L,form(p,ton,al=1){auf(0,b=>{weg(b,p);b.globalAlpha=al;b.fillStyle='#fff';b.fill()});auf(1,b=>{b.globalCompositeOperation='destination-out';weg(b,p);b.fill()});L.li=L.li.filter(q=>q.fn||!drin(p,q.x+q.w/2,q.y+q.h/2));if(ton)T.ton(p,ton)},
     ton(p,t){auf(1,b=>{weg(b,p);b.fillStyle=farb(t);b.fill()})},
     strich(p,t,w=1.4){auf(1,b=>{b.beginPath();p.forEach(([a,c],i)=>i?b.lineTo(a,-c):b.moveTo(a,-c));b.lineWidth=w;b.strokeStyle=farb(t);b.stroke()})},
     linie(p,w){auf(0,b=>{b.beginPath();p.forEach(([a,c],i)=>i?b.lineTo(a,-c):b.moveTo(a,-c));b.lineWidth=w;b.strokeStyle='#fff';b.stroke()})},
-    licht(x,y,w,h,f){auf(2,b=>{b.fillStyle=f;b.globalAlpha=.16;b.fillRect(x-2.5,-y-h-2.5,w+5,h+5);b.globalAlpha=1;b.fillRect(x,-y-h,w,h)})},
-    roh(i,f){auf(i,f)}};fn(T);
+    licht(x,y,w,h,f){L.li.push({x,y,w,h,f})},
+    roh(i,f){i===2?L.li.push({fn:f}):auf(i,f)}};fn(T);x.setTransform(1,0,0,1,0,0);
   // Wo ist oben überhaupt etwas? Leere Stellen werden später nicht mitkopiert
-  if(!mit.flach){const w=L.maske.width,h=Math.floor(L.maske.height*.6),n=Math.ceil(w/8),[,y]=we_cv(n,L.maske.height);y.drawImage(L.maske,0,0,n,L.maske.height);const D=y.getImageData(0,0,n,h).data;L.mitte=h;L.tuerme=[];let z=null;for(let i=0;i<=n;i++){let o=h;if(i<n)for(let j=0;j<h;j++)if(D[(j*n+i)*4+3]>2){o=j;break}if(o<h){if(!z)z=[i*8,0,o];z[2]=Math.min(z[2],o)}else if(z){z[1]=Math.min(w,i*8);z[0]=Math.max(0,z[0]-8);z[2]=Math.max(0,z[2]-2);L.tuerme.push(z);z=null}}}}
+  if(!mit.flach){const w=c.width,h=Math.floor(c.height*.6),n=Math.ceil(w/8),[,y]=we_cv(n,c.height);y.drawImage(c,0,0,n,c.height);const D=y.getImageData(0,0,n,h).data;L.mitte=h;L.tuerme=[];let z=null;for(let i=0;i<=n;i++){let o=h;if(i<n)for(let j=0;j<h;j++)if(D[(j*n+i)*4+3]>2){o=j;break}if(o<h){if(!z)z=[i*8,0,o];z[2]=Math.min(z[2],o)}else if(z){z[1]=Math.min(w,i*8);z[0]=Math.max(0,z[0]-8);z[2]=Math.max(0,z[2]-2);L.tuerme.push(z);z=null}}}}
 const WE_WARM=['#ffc27c','#ffb060','#ffd9a0'];
 /* Ein Haus: ruhiger Block, helle linke Seite, ein bis zwei Dachstufen, wenige Fensterstreifen. o: ton, licht (Wahrscheinlichkeit), s (Maßstab der Fenster), mast */
 function we_haus(T,R,x,w,h,o={}){const s=o.s||1,q=(a,b,c,d)=>[[a,b],[a,d],[c,d],[c,b]],l=w*(.2+R()*.14);
@@ -2472,7 +2476,7 @@ const WE_BAU={
      const c=la*s;T.form(we_re(x+c-22*s,Y-30*s,x+c+22*s,Y-14*s),-.1);T.linie([[x+c-16*s,Y-30*s],[x+c-16*s,Y-92*s]],2.4*s);T.linie([[x+c+16*s,Y-30*s],[x+c+16*s,Y-92*s]],2.4*s);T.form(we_re(x+c-44*s,Y-130*s,x+c+44*s,Y-92*s),.12);T.strich([[x+c-44*s,Y-92*s],[x+c+44*s,Y-92*s]],-.3,3);T.form(we_re(x+40*s,Y-46*s,x+76*s,Y-18*s));T.licht(x+46*s,Y-40*s,24*s,12*s,'#ffd9a0');T.L.blink.push([(x+T.W)%T.W,h+6,x%6],[(x+326*s+T.W)%T.W,Y+10,3])};
     kr(290,470,1.05,210);kr(1010,520,1.18,150);kr(1690,430,.95,250);const R=we_wuerfel(23);let x=0;while(x<2080){const w=66,n=1+Math.floor(R()*3.2);if(R()<.72)for(let k=0;k<n;k++){T.form(we_re(x,k*27,x+w,k*27+26));T.ton(we_re(x+2,k*27+2,x+w-2,k*27+24),[-.2,.08,.18,-.1,.02][Math.floor(R()*5)]);for(let i=1;i<7;i++)T.strich([[x+i*9.4,k*27+4],[x+i*9.4,k*27+23]],-.13,1.6)}x+=w+(R()<.16?60:3)}})},
  /* ---- Nahe Häuser als Baukasten: oben je ein Dach, unten zwei Stockwerke, die sich nach unten wiederholen ---- */
- nah(r){we_ebeneBauen('nah',1760,540,Math.min(2,r*1.2),0,Object.assign([0,1,2],{flach:1}),T=>{const fen=(x,y,w,h,an,s)=>{T.ton(we_re(x-5,y-5,x+w+5,y+h+5),-.42);T.ton(we_re(x,y,x+w,y+h),.05);if(an){T.licht(x,y,w,h,WE_WARM[an%3]);T.ton(we_re(x,y,x+w,y+h),0);T.roh(2,b=>{b.fillStyle='#3a1f2c';b.globalAlpha=.55;if(an%2)b.fillRect(x,-y-h,w,h*.34);b.fillRect(x+w*.48,-y-h,3,h);b.globalAlpha=1})}else{T.ton([[x,y+h*.4],[x,y+h],[x+w*.55,y+h]],.07);T.ton(we_re(x+w*.48,y,x+w*.48+3,y+h),-.4)}T.ton(we_re(x-8,y-10,x+w+8,y-5),.16)},
+ nah(r){we_ebeneBauen('nah',1760,540,Math.min(1.6,r*1.05),0,Object.assign([0,1,2],{flach:1}),T=>{const fen=(x,y,w,h,an,s)=>{T.ton(we_re(x-5,y-5,x+w+5,y+h+5),-.42);T.ton(we_re(x,y,x+w,y+h),.05);if(an){T.licht(x,y,w,h,WE_WARM[an%3]);T.ton(we_re(x,y,x+w,y+h),0);T.roh(2,b=>{b.fillStyle='#3a1f2c';b.globalAlpha=.55;if(an%2)b.fillRect(x,-y-h,w,h*.34);b.fillRect(x+w*.48,-y-h,3,h);b.globalAlpha=1})}else{T.ton([[x,y+h*.4],[x,y+h],[x+w*.55,y+h]],.07);T.ton(we_re(x+w*.48,y,x+w*.48+3,y+h),-.4)}T.ton(we_re(x-8,y-10,x+w+8,y-5),.16)},
     wand=(x,y,w,h)=>{T.form(we_re(x,y,x+w,y+h));T.ton(we_re(x,y,x+w*.09,y+h),.13);T.ton(we_re(x+w*.93,y,x+w,y+h),-.22)},kante=(x,y,w)=>{T.form(we_re(x-9,y,x+w+9,y+17));T.ton(we_re(x-9,y+12,x+w+9,y+17),.55);T.ton(we_re(x-9,y-6,x+w+9,y),-.4)},kasten=(x,y,w,h)=>{T.form(we_re(x,y,x+w,y+h));T.ton(we_re(x,y,x+w*.22,y+h),.16);T.ton(we_re(x,y+h-4,x+w,y+h),.4);for(let i=1;i<4;i++)T.ton(we_re(x+w*.32,y+h*.18*i,x+w*.88,y+h*.18*i+3),-.35)};
     // A Wohnblock 440
     {const x=10,w=440;wand(x,0,w,240);for(let k=0;k<2;k++){const y=k*120;T.ton(we_re(x,y,x+w,y+7),-.3);T.ton(we_re(x,y+7,x+w,y+10),.1);fen(x+58,y+34,64,56,k?2:0);fen(x+300,y+34,64,56,k?0:0);
@@ -2493,7 +2497,7 @@ const WE_BAU={
      const d=270;wand(x,d,w,60);kante(x,d+60,w);wand(x+40,d+77,160,60);kante(x+40,d+137,160);T.linie([[x+120,d+152],[x+120,d+262]],7);T.linie([[x+96,d+222],[x+144,d+222]],4);T.linie([[x+102,d+204],[x+138,d+204]],4)}
     // E Lagerhaus 260, niedrig
     {const x=1490,w=250;wand(x,0,w,240);for(let i=0;i<9;i++)T.ton(we_re(x+20+i*25,0,x+24+i*25,240),-.18);T.ton(we_re(x+30,30,x+130,110),-.3);T.licht(x+158,60,56,30,WE_WARM[0]);T.ton(we_re(x+30,150,x+214,190),-.3);const d=270;wand(x,d,w,34);kante(x,d+34,w);kasten(x+30,d+51,70,40);kasten(x+140,d+51,70,50)}})},
- hnah(r){we_ebeneBauen('hnah',1760,540,Math.min(2,r*1.2),0,Object.assign([0,1,2],{flach:1}),T=>{const kante=(x,y,w,h=10)=>{T.form(we_re(x,y,x+w,y+h));T.ton(we_re(x,y+h-4,x+w,y+h),.5)},R=we_wuerfel(71);
+ hnah(r){we_ebeneBauen('hnah',1760,540,Math.min(1.6,r*1.05),0,Object.assign([0,1,2],{flach:1}),T=>{const kante=(x,y,w,h=10)=>{T.form(we_re(x,y,x+w,y+h));T.ton(we_re(x,y+h-4,x+w,y+h),.5)},R=we_wuerfel(71);
     // A Silopaar 420
     {const silo=(x,w,y0,y1)=>{T.form(we_re(x,y0,x+w,y1));T.ton(we_re(x+w*.08,y0,x+w*.3,y1),.16);T.ton(we_re(x+w*.72,y0,x+w,y1),-.24);T.ton(we_re(x+w*.88,y0,x+w,y1),-.2)};for(const q of[0,206]){silo(10+q,196,0,240);for(const y of[40,160]){T.ton(we_re(10+q,y,206+q,y+6),-.4);T.ton(we_re(10+q,y+6,206+q,y+9),.2)}const d=270;silo(10+q,196,d,d+76);T.form([[4+q,d+76],[30+q,d+112],[108+q,d+128],[186+q,d+112],[212+q,d+76]]);T.ton([[4+q,d+76],[30+q,d+112],[108+q,d+128],[70+q,d+76]],.18);T.ton(we_re(4+q,d+72,212+q,d+78),.4)}
      T.roh(1,b=>{b.fillStyle='rgba(6,12,36,.6)';b.font='bold 120px Wicked,sans-serif';b.fillText('7',84,-60)});for(let i=0;i<=20;i++)T.ton(we_re(398,i*12,414,i*12+4),-.5);const d=270;kante(100,d+128,230,8);for(let i=0;i<10;i++)T.linie([[104+i*24,d+136],[104+i*24,d+160]],3);T.linie([[100,d+160],[330,d+160]],3);T.linie([[216,d+136],[216,d+250]],6)}
@@ -2505,11 +2509,11 @@ const WE_BAU={
     // D schmaler Mast 210 mit Flutlicht
     {const x=1530,w=200;for(const a of[70,130])T.form(we_re(x+a-7,0,x+a+7,240));for(let k=0;k<4;k++){T.linie([[x+70,k*60],[x+130,k*60+60]],5);T.linie([[x+130,k*60],[x+70,k*60+60]],5);T.linie([[x+70,k*60],[x+130,k*60]],5)}const d=270;for(const a of[70,130])T.form(we_re(x+a-7,d,x+a+7,d+120));T.linie([[x+70,d],[x+130,d+110]],5);T.linie([[x+130,d],[x+70,d+110]],5);T.form(we_re(x+20,d+116,x+180,d+182));T.ton(we_re(x+20,d+176,x+180,d+182),.5);for(let i=0;i<4;i++)for(const y of[124,152])T.licht(x+30+i*37,d+y,27,20,'#ffe6b0')}})},
  /* Hochtrasse auf der Spielebene: Träger, Schienen, Geländer. 1200 breit, Oberkante 88 */
- trasse(r){we_ebeneBauen('trasse',1200,130,Math.min(2,r*1.2),0,Object.assign([0,1,2],{flach:1}),T=>{T.form(we_re(0,8,1200,74));T.ton(we_re(0,8,1200,16),-.3);T.ton(we_re(0,16,1200,19),.2);T.ton(we_re(0,60,1200,74),.14);T.form(we_re(0,74,1200,84));T.ton(we_re(0,79,1200,84),.8);for(let i=0;i<10;i++){const a=i*120;T.ton([[a+10,20],[a+22,20],[a+70,58],[a+58,58]],-.42);T.ton([[a+130,20],[a+118,20],[a+70,58],[a+82,58]],-.42);T.ton(we_re(a,16,a+9,60),.1);T.form(we_re(a+30,84,a+36,112));T.licht(a+92,40,14,8,WE_WARM[1])}T.form(we_re(0,108,1200,113));T.ton(we_re(0,111,1200,113),.35)})}};
+ trasse(r){we_ebeneBauen('trasse',1200,130,Math.min(1.6,r*1.05),0,Object.assign([0,1,2],{flach:1}),T=>{T.form(we_re(0,8,1200,74));T.ton(we_re(0,8,1200,16),-.3);T.ton(we_re(0,16,1200,19),.2);T.ton(we_re(0,60,1200,74),.14);T.form(we_re(0,74,1200,84));T.ton(we_re(0,79,1200,84),.8);for(let i=0;i<10;i++){const a=i*120;T.ton([[a+10,20],[a+22,20],[a+70,58],[a+58,58]],-.42);T.ton([[a+130,20],[a+118,20],[a+70,58],[a+82,58]],-.42);T.ton(we_re(a,16,a+9,60),.1);T.form(we_re(a+30,84,a+36,112));T.licht(a+92,40,14,8,WE_WARM[1])}T.form(we_re(0,108,1200,113));T.ton(we_re(0,111,1200,113),.35)})}};
 /* Welche Kulissen braucht welches Bild? */
 const WE_SATZ={stadt:['fern','stadt','bahn','nah'],hafen:['hfern','schiff','kran','hnah']};
 function we_satzBauen(b){we_bilder.add(b);for(const k of WE_SATZ[b])if(!we_L[k])WE_BAU[k](we_rq())}
-function we_ebenenBauen(){we_Z0=Z0;const r=we_rq();for(const k of['wolk','nebel','trasse','vorn'])WE_BAU[k](r);const B=[...we_bilder];if(!B.length)B.push(bezirk(S.x/60).bild);for(const b of B){we_bilder.add(b);for(const k of WE_SATZ[b])WE_BAU[k](r)}}
+function we_ebenenBauen(){we_Z0=Z0;const r=we_rq();for(const k of['wolk','nebel','trasse','vorn'])WE_BAU[k](r);const B=we_bilder.size?[...we_bilder]:['stadt','hafen'];for(const b of B){we_bilder.add(b);for(const k of WE_SATZ[b])WE_BAU[k](r)}}
 /* ---------- Unter der Straße: Asphalt, Leitungen, Bahnröhre, Erdschnitt, Hohlräume ---------- */
 /* Tiefe unter der Lauflinie: Straßenband bis 38, Leitungen und Röhre bis GRU, darunter Erdreich */
 const WE_GRU=176,WE_ERT=820,WE_ERW=2200;
@@ -2556,14 +2560,14 @@ function we_aderBauen(art){return we_mal(900,640,1.1,(x,v,f,k)=>{const h=art==='
    // Risse laufen quer über die Blöcke: sie sagen „hier geht es durch“
    for(const[a0,b0,n]of[[40,60,7],[330,20,8],[560,250,7],[120,330,8],[640,470,6],[400,420,6],[760,90,5]]){const P=[[a0,b0]];let a=a0,b=b0;for(let i=0;i<n;i++){a+=16+R()*22;b+=20+R()*16*(i%2?1:-.2);P.push([a,b])}for(const o of[0,-900])for(const[l,c]of[[8,h?'#23262e':'#1c1828'],[2.6,'#ffd98a']]){x.strokeStyle=c;x.lineWidth=l;x.lineJoin='miter';x.beginPath();P.slice(l<4?1:0,l<4?-1:undefined).forEach(p=>x.lineTo(p[0]+o,p[1]));x.stroke();if(l>4)for(let i=1;i<P.length-1;i+=2){x.lineWidth=5;x.beginPath();x.moveTo(P[i][0]+o,P[i][1]);x.lineTo(P[i][0]+o+(i%4>1?-26:28),P[i][1]+12);x.stroke()}}}})}
 /* Pumpenschacht: Rückwand mit Rohren, zwei Pumpen, Wasser unten */
-function we_pumpeBauen(){return we_mal(1400,680,1,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#16283a');G_.addColorStop(.5,'#24465c');G_.addColorStop(1,'#18324a');x.fillStyle=G_;x.fillRect(0,0,1400,680);for(let r=0;r<12;r++)for(let i=0;i<14;i++)f((r+i)%2?'#1f3b50':'#27495f',i*100+(r%2)*50+2,r*56+2,96,52);
+function we_pumpeBauen(){return we_mal(1400,680,.85,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#16283a');G_.addColorStop(.5,'#24465c');G_.addColorStop(1,'#18324a');x.fillStyle=G_;x.fillRect(0,0,1400,680);for(let r=0;r<12;r++)for(let i=0;i<14;i++)f((r+i)%2?'#1f3b50':'#27495f',i*100+(r%2)*50+2,r*56+2,96,52);
   for(const[a,d]of[[90,46],[620,60],[980,40]]){f('#0d1b29',a-4,0,d+8,680);f('#3a6078',a,0,d,680);f('#5f8ba0',a+d*.16,0,d*.16,680);for(let b=60;b<680;b+=150){f('#0d1b29',a-12,b-3,d+24,30);f('#4c758c',a-9,b,d+18,24)}}
   for(const a of[330,830,1220]){k(a,430,96,'#0d1b29');k(a,430,88,'#3a6078');k(a,430,66,'#1c3850');for(let i=0;i<6;i++){const w=i*1.047;v('#4c758c',[a+Math.cos(w)*14,430+Math.sin(w)*14],[a+Math.cos(w+.3)*62,430+Math.sin(w+.3)*62],[a+Math.cos(w+.75)*58,430+Math.sin(w+.75)*58])}k(a,430,18,'#7fa6b8');f('#0d1b29',a-110,516,220,34);f('#456d84',a-106,519,212,26)}
   f('#0d1b29',0,590,1400,90);f('#2a6684',0,600,1400,80);f('#8fc2d6',0,598,1400,4);for(let i=0;i<20;i++)f('#4a88a4',i*70+10,616+(i%4)*14,46,3);f('#0d1b29',0,300,1400,9);f('#5f8ba0',0,298,1400,3);for(let i=0;i<28;i++)f('#3a6078',i*50+6,266,3,32);f('#3a6078',0,264,1400,3)})}
 /* Rückwände der Hohlräume: Bahnhalle, Kanal, Grotte (aus Runde 4) und Pumpenschacht. Dazu Lichtstrahl und Glut */
 function we_hohlBauen(){const mal=we_mal,R=we_wuerfel(41);
   // hintere Ebene, 1500 breit, 840 hoch, Mitte = Mitte der Halle
-  we_L.h1=mal(1500,840,1.05,(x,v,f)=>{const G_=x.createLinearGradient(0,0,0,840);G_.addColorStop(0,'#0c1f3a');G_.addColorStop(.3,'#17395c');G_.addColorStop(.55,'#24587c');G_.addColorStop(.72,'#1d4a6e');G_.addColorStop(1,'#0e2440');x.fillStyle=G_;x.fillRect(0,0,1500,840);
+  we_L.h1=mal(1500,840,.8,(x,v,f)=>{const G_=x.createLinearGradient(0,0,0,840);G_.addColorStop(0,'#0c1f3a');G_.addColorStop(.3,'#17395c');G_.addColorStop(.55,'#24587c');G_.addColorStop(.72,'#1d4a6e');G_.addColorStop(1,'#0e2440');x.fillStyle=G_;x.fillRect(0,0,1500,840);
     // ganz hinten: dünne Pfeiler mit Bögen
     for(let i=0;i<10;i++){const a=i*150+40;f('#1b456a',a,120,30,520);v('#1b456a',[a-50,150],[a-50,120],[a+80,120],[a+80,150],[a+34,210],[a-4,210]);f('#2a5f86',a,150,8,490)}f('#173a5c',0,60,1500,78);f('#1f4a70',0,134,1500,5);
     // Bahnsteigkante und Gleise hinten
@@ -2577,7 +2581,7 @@ function we_hohlBauen(){const mal=we_mal,R=we_wuerfel(41);
     f('#112c4a',0,40,1500,70);f('#1d466b',0,106,1500,4);for(let i=0;i<8;i++){const a=i*188+20;v('#112c4a',[a,108],[a+26,108],[a+100,160],[a+74,160])}
     f('#0f2745',0,700,1500,140);f('#1f4a70',0,700,1500,4)});
   // Mittelebene, durchsichtig, 1900 breit: Bogengang, Laufsteg mit Lampen und eine alte Tunnelbohrmaschine
-  we_L.hm=mal(1900,800,.85,(x,v,f)=>{const kr=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+  we_L.hm=mal(1900,800,.7,(x,v,f)=>{const kr=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
     for(let i=0;i<10;i++){const a=i*190+20;if(i===5||i===6||i===7)continue;v('#122f4e',[a,70],[a+40,70],[a+38,690],[a+50,720],[a-10,720],[a+2,690]);f('#1f4d72',a,90,9,600);v('#122f4e',[a-75,70],[a+115,70],[a+115,92],[a+40,168],[a,168],[a-75,92])}
     f('#102a47',0,40,1900,54);f('#23537a',0,92,1900,4);
     // Laufsteg
@@ -2588,12 +2592,12 @@ function we_hohlBauen(){const mal=we_mal,R=we_wuerfel(41);
     const N=x.createLinearGradient(0,480,0,720);N.addColorStop(0,'#3d7ea400');N.addColorStop(1,'#3d7ea45c');x.fillStyle=N;x.fillRect(0,480,1900,240);f('#0d2440',0,716,1900,84);f('#1f4a70',0,716,1900,4)});
   // Kanalisation, hintere Ebene: gemauerte Bögen, darin Dunkel und fernes Licht. 1400 x 680, 0 = 40 über der Decke
   const zieg=(x,f,W,H,a,b,n)=>{for(let r=0;r*22<H;r++)for(let i=0;i<W/52+1;i++)if(R()<n)f(R()<.5?a:b,i*52+(r%2)*26,r*22+1,49,20)};
-  we_L.k1=mal(1400,680,1.05,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#142b3a');G_.addColorStop(.5,'#234a58');G_.addColorStop(1,'#152f3c');x.fillStyle=G_;x.fillRect(0,0,1400,680);zieg(x,f,1400,680,'#1f4350','#2a525e',.5);
+  we_L.k1=mal(1400,680,.85,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#142b3a');G_.addColorStop(.5,'#234a58');G_.addColorStop(1,'#152f3c');x.fillStyle=G_;x.fillRect(0,0,1400,680);zieg(x,f,1400,680,'#1f4350','#2a525e',.5);
     for(let i=0;i<4;i++){const m=175+i*350;for(const[r,c]of[[138,'#0d222d'],[124,'#336371'],[110,'#0b1c26'],[98,'#12323e']]){f(c,m-r,330,2*r,350);k(m,330,r,c)}f('#1c4a58',m-60,330,120,330);k(m,330,60,'#1c4a58');k(m,340,30,'#3b7f8c');f('#3b7f8c',m-30,340,60,220);for(let j=-2;j<3;j++)f('#0d2530',m+j*36-3,240,6,330)}
     f('#0d2530',0,560,1400,120);f('#2f6b78',0,560,1400,6);for(let i=0;i<24;i++)f('#2a6572',i*60+R()*30,584+R()*50,30+R()*50,3.500);for(const a of[60,410,760,1110])f('#1a3d49',a-22,120,44,440)});
   // Höhle: Fels mit Durchblicken, hinten glüht es
   const zak=(x,f,W,y0,a,n,s,seed,run)=>{x.fillStyle=f;x.beginPath();x.moveTo(-5,run?680:0);for(let i=0;i<=n;i++){const j=i%n;x.lineTo(i*W/n,y0+(h01(j,seed)-.5)*a+(j%3===0?s*(.5+h01(j,seed+1)):0))}x.lineTo(W+5,run?680:0);x.fill()};
-  we_L.h_1=mal(1400,680,1,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#1c1a38');G_.addColorStop(.55,'#4a3352');G_.addColorStop(.82,'#8a4a4a');G_.addColorStop(1,'#c0633f');x.fillStyle=G_;x.fillRect(0,0,1400,680);zak(x,'#3a2b4c',1400,250,90,28,150,3);zak(x,'#46314f',1400,470,80,26,-110,5,1);zak(x,'#2b2342',1400,170,70,34,170,7);zak(x,'#33274a',1400,560,60,30,-120,9,1);for(let i=0;i<9;i++){const a=70+i*155,b=600+h01(i,4)*40;f('#ff9a4d66',a,b,40+h01(i,6)*70,5)}});
+  we_L.h_1=mal(1400,680,.8,(x,v,f,k)=>{const G_=x.createLinearGradient(0,0,0,680);G_.addColorStop(0,'#1c1a38');G_.addColorStop(.55,'#4a3352');G_.addColorStop(.82,'#8a4a4a');G_.addColorStop(1,'#c0633f');x.fillStyle=G_;x.fillRect(0,0,1400,680);zak(x,'#3a2b4c',1400,250,90,28,150,3);zak(x,'#46314f',1400,470,80,26,-110,5,1);zak(x,'#2b2342',1400,170,70,34,170,7);zak(x,'#33274a',1400,560,60,30,-120,9,1);for(let i=0;i<9;i++){const a=70+i*155,b=600+h01(i,4)*40;f('#ff9a4d66',a,b,40+h01(i,6)*70,5)}});
   // Gleisbett mit Glut: das ist die tödliche Grenze. 720 breit, 0 = Lavalinie bei 26
   we_L.gleis=mal(720,120,1.4,(x,v,f)=>{const G_=x.createLinearGradient(0,20,0,120);G_.addColorStop(0,'#ffcf5a');G_.addColorStop(.18,'#ff7a2c');G_.addColorStop(.5,'#c9341c');G_.addColorStop(1,'#4a1420');x.fillStyle=G_;x.beginPath();x.moveTo(0,120);for(let i=0;i<=24;i++)x.lineTo(i*30,24+(i%2?-9:6)*(.5+h01(i%24,4)));x.lineTo(720,120);x.fill();
     for(let r=0;r<3;r++)for(let i=0;i<15;i++){const a=i*48+(r%2)*24+R()*10,b=46+r*26+R()*6,s=17+R()*8,p=[];for(let j=0;j<6;j++){const w=j/6*6.283+R()*.5;p.push([a+Math.cos(w)*s*1.25,b+Math.sin(w)*s*.62])}v('#0c1326',...p);v(r?'#1c1c34':'#2b2640',...p.map(([m,n])=>[a+(m-a)*.82,b+(n-b)*.78-2]));v('#ff8a3a',[p[3][0]+4,p[3][1]-2],[p[4][0],p[4][1]-1.5],[p[5][0],p[5][1]-1.5],[p[4][0],p[4][1]+2])}
@@ -2616,7 +2620,9 @@ function we_figurenBauen(mal){const f_=(w,h,fn)=>{const o=mal(w,h,2.2,(x)=>{x.li
 
 /* Einmal fertig gemalte Bilder als ImageBitmap ablegen: spart Speicher und zeichnet auf dem iPhone schneller */
 const we_ablegen=(o,k)=>{const c=o[k];if(!c||!c.getContext||typeof createImageBitmap!=='function')return;createImageBitmap(c).then(b=>{if(o[k]===c)o[k]=b;c.width=c.height=0}).catch(()=>{})};
-function we_bauen(){we_da=true;const R=we_wuerfel(3);we_ebenenBauen();we_figurenBauen(we_mal);we_L.grund={};we_L.boden={};for(const k of['stadt','hafen']){we_L.grund[k]=WE_GB[k]();we_L.boden[k]=we_erdeBauen(k);we_ablegen(we_L.grund[k],'c');we_ablegen(we_L.boden[k],'c')}
+/* Im Menü in Ruhe vorbauen, damit der erste Start nicht stockt */
+function we_vorbau(){if(we_da)return;if(M.rad&&M.wc&&uiDa&&st==='menu')we_bauen();else setTimeout(we_vorbau,300)}setTimeout(we_vorbau,1100);
+function we_bauen(){if(we_da)return;we_da=true;const R=we_wuerfel(3);we_ebenenBauen();we_figurenBauen(we_mal);we_L.grund={};we_L.boden={};for(const k of['stadt','hafen']){we_L.grund[k]=WE_GB[k]();we_L.boden[k]=we_erdeBauen(k);we_ablegen(we_L.grund[k],'c');we_ablegen(we_L.boden[k],'c')}
   // Straße: helle Kante, schmales Band, dunkle Blende mit Leuchtstrichen. 640 breit, 40 hoch, 3 über der Lauflinie
   {const q=2.2,[c,x]=we_cv(640*q,40*q);x.scale(q,q);const f=(a,...r)=>{x.fillStyle=a;x.fillRect(...r)},v=(a,...p)=>{x.fillStyle=a;x.beginPath();p.forEach(([m,n])=>x.lineTo(m,n));x.fill()};
     f('#0a1226',0,0,640,40);f('#f4f8ff',0,1.4,640,4.2);f('#8ea4cf',0,5.6,640,5);f('#5b70a0',0,10.6,640,2.4);f('#1f2d50',0,13,640,23);f('#2a3b64',0,13,640,2);f('#111c37',0,33,640,4);f('#0a1226',0,37,640,3);
@@ -2673,7 +2679,7 @@ const we_ebene=(k,kx,ky,o)=>we_ebeneBei(k,kx,we_yb(ky)+1,o);
 const we_O={treib:0,a:0,e:0,ab:0,hoch:0},we_o=(treib=0,hoch=0,a=0,e=cw,ab=0)=>{we_O.treib=treib;we_O.hoch=hoch;we_O.a=a;we_O.e=e;we_O.ab=ab;return we_O};
 function we_ebeneBei(k,kx,yb,p_){const L=we_L[k];if(!L||!L.c)return;const{treib,a:xa,e:xe,ab,hoch}=p_||we_o(),q=Z0,W=L.c.width*q/L.r,H=L.c.height*q/L.r,b=Math.round((yb-hoch*q)*dpr)/dpr;if(b-H>ch||b<0||xe<=xa)return;const o=Math.round((((S.x*kx+treib)*q-ab)%W+W)%W*dpr)/dpr,eng=xa>0||xe<cw;if(eng){g.save();g.beginPath();g.rect(xa,0,xe-xa,ch);g.clip()}
   for(let x=-o;x<xe;x+=W){if(x+W<xa)continue;const m=L.mitte,p=W/L.c.width;if(!m){g.drawImage(L.c,x,b-H,W+.4,H);continue}if(b-H+m*p<ch)g.drawImage(L.c,0,m,L.c.width,L.c.height-m,x,b-H+m*p,W+.4,H-m*p);for(const[a,e,t]of L.tuerme)if(x+e*p>0&&x+a*p<cw)g.drawImage(L.c,a,t,e-a,m-t,x+a*p,b-H+t*p,(e-a)*p,(m-t)*p)}
-  if(we_flack>.05&&L.licht&&(k==='stadt'||k==='kran')){g.globalAlpha=we_flack;for(let x=-o;x<cw;x+=W)g.drawImage(L.licht,x,b-H,W,H);g.globalAlpha=1}
+  if(we_flack>.05&&(k==='stadt'||k==='kran')){const p=W/L.W;for(let x=-o;x<cw;x+=W){g.save();g.translate(x,b);g.scale(p,p);we_lichter(g,L,we_flack);g.restore()}}
   if(k!=='vorn'||night>.2)for(const[x0,y0,p]of L.blink)we_blink(((x0*q-o)%W+W)%W,b-y0*q,p);
   if(eng)g.restore()}
 const we_blink=(x,y,p)=>{const s=5*Z0;if(x>cw+9||x<-9)return;const a=.5+.5*Math.sin(time*2.6+p);if(a>.3){g.globalAlpha=a*(.35+.65*Math.min(1,we_t.li));g.drawImage(we_L.rot,x-s*2,y-s*2,s*4,s*4);g.fillStyle='#ffb09a';g.fillRect(x-s*.3,y-s*.3,s*.6,s*.6);g.globalAlpha=1}};
@@ -2729,7 +2735,7 @@ function we_oberzug(){const t=(time+11)%23;if(t>5||calm)return;const L=5,w=300*Z
 /* Brückenportal an der Bezirksgrenze: breiter Stahlrahmen mit Tragseilen. In jeder Höhe hängt ein Paar matter Kettenglieder, das sich beim Durchgang seitlich löst.
    teil 0 = über der Straße, 1 = Fundament im Erdreich */
 let we_schw={B:0,t:-9};
-function we_portal(teil){const B=be_nah(S.x);if(!B)return;const x=X(B),d=S.x-B;if(d>=0&&we_schw.B!==B&&d<700){we_schw.B=B;we_schw.t=time;if(st==='play'){beben(.12);typeof fxBezirk==='function'?fxBezirk(bezirk(B/60+.5).i):(tone(52,.5,.3,36),tone(196,.16,.1,120,'square'))}}
+function we_portal(teil){const B=be_nah(S.x);if(!B)return;const x=X(B),d=S.x-B;if(d>=0&&we_schw.B!==B&&d<700){we_schw.B=B;we_schw.t=time;if(st==='play'){beben(.12)}}
   const o=we_schw.B===B?time-we_schw.t:-1,T=we_t,A=T.n,M_=T.nah,K=T.kante;if(x<-1700*Z||x>cw+1700*Z)return;
   if(teil===1){const u=Y(-WE_GRU);if(u>ch)return;const W=WE_BODEN[we_boden(S.x)];g.globalAlpha=.94;we_poly('#141829',x-300*Z,u,x+300*Z,u,x+300*Z,Y(-330),x+210*Z,Y(-470),x+210*Z,Y(-1100),x-210*Z,Y(-1100),x-210*Z,Y(-470),x-300*Z,Y(-330));we_poly('#4a526b',x-290*Z,u,x+290*Z,u,x+290*Z,Y(-326),x+200*Z,Y(-464),x+200*Z,Y(-1100),x-200*Z,Y(-1100),x-200*Z,Y(-464),x-290*Z,Y(-326));we_poly('#636d8a',x-290*Z,u,x-236*Z,u,x-236*Z,Y(-326),x-150*Z,Y(-464),x-150*Z,Y(-1100),x-200*Z,Y(-1100),x-200*Z,Y(-464),x-290*Z,Y(-326));g.fillStyle='#394058';for(let i=0;i<8;i++)g.fillRect(x-200*Z,Y(-470-i*76),400*Z,5*Z);g.globalAlpha=1;
     // Ankerplatten mit Bolzen
@@ -2923,7 +2929,9 @@ function we_muttern(L){for(const q of L){const x=X(q.x);if(x<-30||x>cw+30||q.got
 const WE_MU=1.02; // Größe der Muttern: 12 % kleiner als in Runde 4 (1,16)
 /* Vor einer Schwelle entstehen die Bilder des nächsten Gebiets: alle paar Bilder eine Ebene, damit nichts ruckelt */
 let we_plan=[],we_pz=0;
-function we_vorbereiten(){const B=be_vor(S.x),n=bezirk(B/60+.5).bild,nah=B-S.x<5400;if(!we_bilder.has(n)&&nah&&!we_plan.length)we_plan=[...WE_SATZ[n]];if(we_plan.length&&++we_pz>14){we_pz=0;const k=we_plan.shift();WE_BAU[k](we_rq());we_faerben(k);if(!we_plan.length)we_bilder.add(n)}
+/* Stadt und Hafen wechseln sich ab und bleiben beide im Speicher. Erst ab der dritten Kulisse wird die älteste hinter der Schwelle freigegeben */
+function we_frei(){if(we_bilder.size<3)return;const b=bezirk(S.x/60),n=bezirk(b.bis+.5).bild;if(we_plan.length)return;for(const k of we_bilder)if(k!==b.bild&&(k!==n||b.bis*60-S.x>9000)&&S.x-b.von*60>2600&&S.x-b.von*60<9e9){we_bilder.delete(k);for(const e of WE_SATZ[k]){const L=we_L[e];if(L){L.c.width=L.c.height=0;if(L.schatten)L.schatten.width=L.schatten.height=0;delete we_L[e]}}}}
+function we_vorbereiten(){we_frei();const B=be_vor(S.x),n=bezirk(B/60+.5).bild,nah=B-S.x<5400;if(!we_bilder.has(n)&&nah&&!we_plan.length)we_plan=[...WE_SATZ[n]];if(we_plan.length&&++we_pz>14){we_pz=0;const k=we_plan.shift();WE_BAU[k](we_rq());we_faerben(k);if(!we_plan.length)we_bilder.add(n)}
   if(we_offen.length&&!(we_pz%2)){let k;while((k=we_offen.shift())&&!we_noetig(k));if(k)we_faerben(k)}}
 /* Umfärben nur, was gleich gebraucht wird. Der Rest folgt, wenn er an die Reihe kommt */
 const we_noetig=k=>{const z=WE_ZU[k];if(!z)return true;if(!we_bilder.has(z)&&!we_L[k])return false;const U=we_U;if(z===U.a||z===U.b||z===bezirk(S.x/60).bild||be_vor(S.x)-S.x<5400&&z===bezirk(be_vor(S.x)/60+.5).bild){delete we_alt[k];return true}we_alt[k]=1;return false};
@@ -4208,9 +4216,9 @@ const D3_BAU={
   const vorn=(P,d,c,o)=>t(d3_mal(d3_platte(P,1.2,.3),(x,y,z)=>[x,y,z+14*f(y)+d]),c,o);vorn([[-20,11],[20,11],[18.4,23.5],[-18.4,23.5]],.4,'#fff0da',{u:.45,v:.05});for(let i=0;i<4;i++){const a=-17.6+i*9.6;vorn([[a,11.2],[a+5,11.2],[a+10,23.3],[a+5,23.3]].map(([x,y])=>[Math.min(x,19.6-(y-11)*.12),y]),.8,D3_ROT,{u:0})}
   for(const x of[-15,0,15]){t(d3_an(d3_dreh([[6.8,0],[6.8,2],[5.6,3]],8),x,29.4,0),'#4a4660',{u:.7,v:.15});t(d3_an(d3_kegel(5.8,15.5,5),x,31.5,0,0,20),D3_ROT,{u:1,v:.25,g:18})}},
  // Mine: dunkle Kugel aus zwei Schalen, dazwischen ein Spalt mit rotem Kern (eigenes Teil mkern, dreht nicht mit). Stacheln in drei versetzten Reihen, Mitte im Ursprung, Reichweite 43
- mine(t){for(const s of[1,-1]){t(d3_an(d3_dreh([[17,11],[23.4,11],[24,12.500],[21,17.500],[14,22.500],[.2,25.500]],12),0,0,0,s>0?0:180),'#4a5170',{u:1.1,v:.3,m:1,g:50});t(d3_an(d3_dreh([[24,10.200],[25.4,11],[25.4,13.500],[23.6,14.500]],12),0,0,0,s>0?0:180),'#8a93b4',{u:.7,v:.12,m:1,g:30})}
-  const st=(a,h,l)=>{const w=a*RAD,q=h*RAD,d=[Math.cos(w)*Math.cos(q),Math.sin(q),Math.sin(w)*Math.cos(q)];t(d3_hin(d3_dreh([[6.8,0],[6.4,3],[3.700,l*.5]],6),d,20),'#717a9c',{u:.9,v:.15,m:1,g:20});t(d3_hin(d3_dreh([[4.3,l*.46],[.25,l]],6),d,20),'#ff4a2e',{u:.8,v:.1,l:.4,g:20})};
-  for(let i=0;i<6;i++){const w=i*60*RAD;if(i%2)t(d3_an(d3_kasten(3.4,24,4,.8),Math.cos(w)*22.6,0,-Math.sin(w)*22.6,0,i*60),'#5d6586',{u:.3,v:.05,m:1});else st(-i*60,0,23)}for(let i=0;i<4;i++){st(i*90+20,44,22);st(i*90+65,-44,22)}st(0,90,21);st(0,-90,21)},
+ mine(t){for(const s of[1,-1]){t(d3_an(d3_dreh([[17,11],[23.4,11],[24,12.500],[21,17.500],[14,22.500],[.2,25.500]],10),0,0,0,s>0?0:180),'#4a5170',{u:1.1,v:.3,m:1,g:50});t(d3_an(d3_dreh([[24,10.200],[25.4,11],[25.4,13.500],[23.6,14.500]],10),0,0,0,s>0?0:180),'#8a93b4',{u:.7,v:.12,m:1,g:30})}
+  const st=(a,h,l)=>{const w=a*RAD,q=h*RAD,d=[Math.cos(w)*Math.cos(q),Math.sin(q),Math.sin(w)*Math.cos(q)];t(d3_hin(d3_dreh([[6.8,0],[6.4,3],[3.700,l*.5]],5),d,20),'#717a9c',{u:.9,v:.15,m:1,g:20});t(d3_hin(d3_dreh([[4.3,l*.46],[.25,l]],5),d,20),'#ff4a2e',{u:.8,v:.1,l:.4,g:20})};
+  for(let i=0;i<6;i++){const w=i*60*RAD;if(i%2)t(d3_an(d3_platte([[-1.7,-12],[1.7,-12],[1.7,12],[-1.7,12]],4,.5),Math.cos(w)*22.6,0,-Math.sin(w)*22.6,0,i*60),'#5d6586',{u:.3,v:.05,m:1});else st(-i*60,0,23)}for(let i=0;i<4;i++){st(i*90+20,44,22);st(i*90+65,-44,22)}st(0,90,21);st(0,-90,21)},
  mkern(t){t(d3_kugel(21.5,12),'#f2301c',{u:0,l:1});t(d3_an(d3_kugel(9,9),-3,3,15),'#ffb08a',{u:0,l:1});t(d3_an(d3_kugel(4.2,7),-4,4,19.500),'#fff0da',{u:0,l:1})},
  rotor(t){for(const s of[1,-1])t(d3_an(d3_platte([[2,-2.6],[22,-4.4],[27,-1],[27,2.6],[4,3]],1.8,.4),0,0,0,82,0,s>0?0:180),'#c4c9dc',{u:.7,v:.1,m:1})},
  birne(t){t(d3_kugel(38,12),'#4b4f6b',{u:1.2,v:.25,m:1,g:60});t(d3_dreh([[38.2,-7],[39.6,-6],[39.6,6],[38.2,7]],22),'#ffb42e',{u:.8,v:.1,g:30});for(let i=0;i<11;i++){const a=i/11*6.283;t(d3_an(d3_an(d3_platte([[-5.6,-5.8],[0,-5.8],[5.6,5.8],[0,5.8]],1.4,.2),0,0,39.6),0,0,0,0,a/RAD),'#1d2033',{u:0})}t(d3_an(d3_dreh([[11,0],[11,5],[7,8]],12),0,35,0),'#7d83a3',{u:.9,v:.15,m:1});t(d3_an(d3_rohr([[-6,0,0],[-6,7,0],[0,12,0],[6,7,0],[6,0,0]],2.6,7),0,42,0),'#c4c9dc',{u:.9,m:1});for(const d of d3_stern(10,.3))if(Math.abs(d[1])>.35&&d[1]<.85)t(d3_hin(d3_kugel(4,5),d,37),'#7d83a3',{u:.5,v:.05,m:1})},
@@ -4247,7 +4255,7 @@ const D3_BAU={
   const p=[],f=[];for(const r of R)p.push(...r);for(let j=0;j<R.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;f.push([a,b,b+n],[a,b+n,a+n])}t(d3_aussen({p,f}),'#ffbd16',{u:1.25,v:.12,m:.55,l:.5,g:24,fn:(q,c)=>Math.hypot(q[0],q[1])<6.3?[150,78,8]:c})},
  /* ---- Runde 5 ---- */
  // Stahlkern im Erdreich: dunkler Block, rote Zacken im Kreis und auf der Vorderseite. Umkreis 40
- kern(t){const V=(r,o=0)=>Array.from({length:8},(_,i)=>[Math.cos((i+o)*.7854)*r,Math.sin((i+o)*.7854)*r]);t(d3_platte(V(33,.5),62,4),'#2c334b',{u:1.2,v:.3,m:1,g:20});t(d3_an(d3_platte(V(28,.5),8,2),0,0,31),'#566084',{u:.8,v:.12,m:1,g:20});t(d3_an(d3_platte(V(21,.5),5,1),0,0,35),'#1d2236',{u:.5,v:.05});
+ kern(t){const V=(r,o=0)=>Array.from({length:8},(_,i)=>[Math.cos((i+o)*.7854)*r,Math.sin((i+o)*.7854)*r]);t(d3_platte(V(33,.5),62,4),'#2c334b',{u:1.2,v:.3,m:1,g:20});t(d3_an(d3_platte(V(31,.5),8,2.500),0,0,30),'#aab5d2',{u:.8,v:.12,m:1,g:20});t(d3_an(d3_platte(V(23.5,.5),5,1),0,0,34),'#1d2236',{u:.5,v:.05});
   for(let i=0;i<8;i++)t(d3_an(d3_an(d3_kegel(8.500,15,4),0,30,0),0,0,0,0,0,i*45),'#ff4430',{u:.95,v:.2,l:.25,g:18});for(let i=0;i<3;i++)t(d3_an(d3_an(d3_platte([[-7.500,2],[7.500,2],[0,17]],3,.6),0,0,38),0,0,0,0,0,i*120),'#ff4430',{u:.5,v:.05,l:.5});t(d3_an(d3_kugel(4,7),0,0,38),'#fff0da',{u:0,l:1})},
  // Kiste mit Raute: Ziel für den Schuss. 60 breit, 60 hoch, Boden bei 0
  kiste(t){t(d3_an(d3_kasten(56,56,54,2.4),0,29,0),'#39435f',{u:1.15,v:.3});for(const s of[-1,1]){t(d3_an(d3_kasten(60,9,58,1.6),0,29+s*25.500,0),'#e6dcc6',{u:.9,v:.15});t(d3_an(d3_kasten(8,46,58,1.4),s*26,29,0),'#b9b09e',{u:.5,v:.08})}const r=q=>[[-q,0],[0,-q],[q,0],[0,q]];t(d3_an(d3_platte(r(17),3,.6),0,29,28.500),'#ff7a2a',{u:.8,v:.1,l:.35});t(d3_an(d3_platte(r(10.500),2,.4),0,29,31),'#fff0da',{u:.2,l:.6});t(d3_an(d3_platte([[-4,-5],[4,-5],[5,1],[0,8],[-3,2]],1.6,.3),0,29,32.500),'#e8361f',{u:0,l:.8})},
@@ -4463,7 +4471,7 @@ const ge_kasten=(x0,x1,y0,y1)=>{const b=ge_boh()?26:13,f=S.y+3,h=S.y+ge_hh();ret
 /* Kraft = bricht durch: Kombo, Schub, Schutzzeit, Reise */
 const ge_kraft=()=>S.fast||!!S.pu&&S.pu.u<.5;
 const ge_rand=()=>Math.max(1240,(cw-px)/Z||0); // so weit sieht man nach rechts, in Welteinheiten
-const ge_ton=(n,v)=>typeof ton==='function'&&(ton(n,v),true);
+const ge_ton=(n,v)=>typeof ton==='function'&&typeof TO_K!=='undefined'&&!!TO_K[n]&&(ton(n,v),true); // fehlt der Klang noch, spielt die einfache Fassung dahinter
 /* Etwas läuft im Takt und ist so abgestimmt, dass es bei seiner Ankunft gerade bei A steht: vorher sieht er es einmal ganz */
 const ge_takt=(o,dt,A)=>{const tA=(o.x+o.w/2-S.x)/Math.max(260,S.vx);if(o.p===undefined)o.p=A-tA;else if(tA>.12)o.p+=cl(A-tA-o.p,.35*dt,2.2*dt);else o.p+=dt},ge_mod=(p,T)=>((p%T)+T)%T;
 /* ---------- Energietor: Strecken zwischen je zwei Generatoren ---------- */
@@ -4631,7 +4639,7 @@ const GE_M={
  /* ===== UNTERGRUND: weiche Erde, freie Räume, rissiges Gestein, Stahlkerne ===== */
  // Ein Stahlkern im weichen Boden: drüber oder drunter vorbei
  u_kern:{raum:2,ab:0,g:7,kurz:1,bau(x,v,s){const c=rnd(190,390),w=v*.35,q=rnd(56,68);ge_st(x+w,c,q,1);ge_ug(x,lastC,x+w,c>290?c-200:c+150);lastC=c>290?c-215:c+135;return w+v*.3}},
- u_kerne:{raum:2,ab:80,g:11,bau(x,v,s){let a=x,o=lastC>290;const d=v*lerp(1.05,.86,s),n=2+(Math.random()<.35+s*.4);for(let i=0;i<n;i++){const y=o?rnd(410,450):rnd(130,175);ge_st(a+40,y,rnd(58,70),1);if(s>.35)ge_st(a+40+rnd(-30,30),o?y+118:y-112,48,1);lastC=o?200:380;a+=d;o=!o}ge_ug(x+d*.6,300,x+d,o?380:200);return a-d-x+v*.35}},
+ u_kerne:{raum:2,ab:80,g:11,bau(x,v,s){let a=x,o=lastC>290;const F_=[],d=v*lerp(1.05,.86,s),n=2+(Math.random()<.35+s*.4);for(let i=0;i<n;i++){const y=o?rnd(410,450):rnd(130,175);ge_st(a+40,y,rnd(58,70),1);if(s>.35)ge_st(a+40+rnd(-30,30),o?y+118:y-112,48,1);lastC=o?200:380;F_.push(lastC);a+=d;o=!o}ge_ug(x+d*.45,lerp(F_[0],F_[1],.4),x+d+40,F_[1]);return a-d-x+v*.35}},
  // Rissiger Felsblock im weichen Boden: mitten hindurch
  u_fels:{raum:2,ab:0,g:7,aus:1,kurz:1,bau(x,v,s){const c=ge_ziel((lastC<250?1:-1)*rnd(40,130)),w=ge_hin(x,v,c,.6),q=rnd(62,74);put('fels',x+w-q,q*2,{c:c+20,q,riss:1,rot:rnd(0,360)});return w+v*.25}},
  // Gesteinsader: ein ganzes Stück rissiger Fels, am Ende die Risswand, dahinter eine kleine Höhle mit Schatz
@@ -5648,8 +5656,8 @@ Promise.all([bereit,document.fonts?.load?.('20px Wicked').catch(()=>0)]).then(()
 }
 </script>
 <script>
-/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798587881 und 30.12. 00:44 setzt build.py */
-(()=>{const V=1798587881,T='30.12. 00:44',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
+/* Nur in der Testseite (seite/), nicht im Artefakt: neuer Stand, Offline-Start, Standnummer. 1798589223 und 30.12. 01:07 setzt build.py */
+(()=>{const V=1798589223,T='30.12. 01:07',merk=k=>{try{return sessionStorage.getItem(k)}catch{return null}},setz=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}};
 if(location.search)try{history.replaceState(null,'',location.pathname)}catch{}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 let neu=0,zurueck=performance.now(),laeuft=false,nochmal=false,zuletzt=0;
